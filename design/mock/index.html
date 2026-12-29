@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Billetes del mundo</title>
+<meta name="claude:search" content="Maqueta navegable de una colección personal de billetes del mundo sobre una mesa de madera. Se ven los billetes agrupados por divisa, su ficha con anverso y reverso, su valor en euros y una tabla de todas las divisas con las conseguidas iluminadas. Incluye una demo para añadir un billete: foto, recorte por esquinas y datos. Banknote collection album, numismatics gallery.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Rozha+One&family=Work+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2A180B;--off:#432B16;--red:#7A1030;--light:#FFF4DC;--tint:rgba(255,244,220,.74)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:#CDA473 url(wood.jpg) 0 0/1500px auto;color:var(--ink);font:17px/1.45 'Work Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,.brand{font-family:'Rozha One',Georgia,serif;font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,68px)}p{margin:0}strong{font-weight:600}
+a{color:inherit;text-underline-offset:4px}a:hover{color:var(--red)}
+.wrap{max-width:1240px;margin:0 auto;padding:22px max(20px,3vw) 48px}
+.hand{font:600 27px/1.1 Caveat,cursive;color:var(--red);transform:rotate(-2deg)}
+:focus-visible{outline:3px solid var(--red);outline-offset:4px}
+[hidden]{display:none!important}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 22px;border:1.5px solid var(--ink);background:none;color:var(--ink);font:500 17px 'Work Sans',system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.btn.main{background:var(--ink);color:var(--light);font-weight:600}.btn:hover{color:var(--red)}.btn.main:hover{color:#fff;background:#4A2A12}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:4px 32px;align-items:center;justify-content:space-between}
+.brand{font-size:24px;text-decoration:none;padding:8px 0}
+nav{display:flex;gap:26px;font-weight:500}nav a{padding:11px 0;text-decoration:none}nav a[aria-current]{text-decoration:underline 2px;text-underline-offset:6px}
+#toast{margin-top:14px;padding:12px 18px;background:var(--ink);color:var(--light);font-weight:500}
+</style>
+<div class="wrap">
+<header>
+<a class="brand" href="#coleccion">Billetes del mundo</a>
+<nav aria-label="Principal"><a href="#coleccion">Colección</a><a href="#divisas">Divisas</a><a href="#anadir">Añadir</a></nav>
+</header>
+<p id="toast" role="status" hidden></p>
+
+<style>
+.hero{display:flex;flex-wrap:wrap;gap:20px 72px;align-items:flex-end;justify-content:space-between;padding:clamp(28px,4vw,52px) 0 clamp(28px,4vw,56px)}
+.hero h1{flex:1 1 440px;max-width:640px}.hero p{flex:0 1 370px;font-size:18px}
+.table{display:flex;flex-wrap:wrap;justify-content:center;gap:52px 44px}
+.group{flex:0 1 356px;display:flex;flex-direction:column;gap:14px;text-decoration:none;text-align:center;color:var(--ink)}
+.group .place{height:226px;display:grid;place-items:center}
+.group h2{font-size:25px;line-height:1.15}.group .hand{margin-top:6px}
+.pile{position:relative;width:var(--w,88%);aspect-ratio:340/160}
+.pile>*{position:absolute;inset:0;display:grid;align-items:center;transform:var(--pose);transition:transform .3s cubic-bezier(.3,.7,.3,1)}
+@media(hover:hover){.group:hover .pile>*{transform:var(--open)}}
+@media(min-width:900px){.group:nth-child(3n+2){padding-top:34px}.group:nth-child(3n){padding-top:8px}}
+.note{display:block;position:relative;width:100%;filter:drop-shadow(0 1px 1px rgba(40,20,5,.45)) drop-shadow(5px 14px 11px rgba(40,20,5,.42))}
+.note.mini{filter:drop-shadow(0 1px 1px rgba(40,20,5,.5)) drop-shadow(1px 3px 3px rgba(40,20,5,.35))}
+.note>span{display:block;position:relative;opacity:.95}.note svg{display:block;width:100%;height:auto}.note img{display:block;width:100%;max-height:100%;object-fit:contain}
+.note .paper{position:absolute;inset:0;height:100%;object-fit:fill}
+</style>
+<main id="view-coleccion">
+<div class="hero"><h1>Cada billete me lo trajo alguien</h1><p id="summary"></p></div>
+<div class="table" id="groups"></div>
+</main>
+
+<style>
+.back{display:inline-block;margin:18px 0 0;padding:10px 0;font-weight:500}
+.spread{display:flex;flex-wrap:wrap;justify-content:center;gap:48px 56px;padding-top:44px}
+.spread a{flex:0 1 420px;display:flex;flex-direction:column;gap:18px;text-decoration:none;color:var(--ink)}
+.spread .row{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}.spread h2{font-size:25px}
+#view-divisa h1{margin:14px 0 10px;font-size:clamp(36px,5vw,58px)}
+</style>
+<main id="view-divisa" hidden><a class="back" href="#coleccion">Volver a la colección</a><h1 id="group-title" tabindex="-1"></h1><p id="group-sum"></p><div class="spread" id="spread"></div></main>
+
+<style>
+.detail{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:36px 72px;align-items:center;padding-top:36px}
+.flipbox{perspective:1300px}.flip{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.3,.7,.3,1);display:grid;align-items:center;transform:rotateY(0) rotate(-2deg)}
+.flip>*{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden}.flip>:last-child{transform:rotateY(180deg)}
+.flip.turned{transform:rotateY(180deg) rotate(2deg)}
+.seg{display:flex;width:max-content;max-width:100%;border:1.5px solid var(--ink)}.seg button{min-height:45px;padding:0 17px;border:0;background:none;color:var(--ink);font:500 16px 'Work Sans',system-ui,sans-serif;cursor:pointer}.seg button[aria-pressed=true]{background:var(--ink);color:var(--light)}
+.faces{display:grid;justify-items:center;gap:34px}.faces .flipbox{width:100%}
+.head{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;align-items:flex-end}.head h1{font-size:clamp(38px,4.6vw,56px)}
+dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:7px 14px;margin:22px 0}dd{margin:0;font-weight:500}
+@media(max-width:760px){.detail{grid-template-columns:minmax(0,1fr);padding-top:26px}}
+</style>
+<main id="view-billete" hidden><a class="back" href="#coleccion">Volver a la colección</a>
+<div class="detail">
+<div class="faces"><div class="flipbox"><button class="flip" id="flip" aria-label="Dar la vuelta al billete"></button></div>
+<div class="seg" role="group" aria-label="Cara del billete"><button id="show-front">Anverso</button><button id="show-back">Reverso</button></div></div>
+<div><div class="head"><h1 id="note-title" tabindex="-1"></h1><p class="hand" id="note-by"></p></div><dl id="note-data"></dl><p id="note-text"></p><p id="note-more" style="margin-top:20px;font-weight:600"></p></div>
+</div></main>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:14px 24px;padding-bottom:18px}
+input,select,textarea{width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--off);border-radius:0;background:var(--tint);color:var(--ink);font:16px/1.4 'Work Sans',system-ui,sans-serif}
+::placeholder{color:#5A3D22;opacity:1}
+.tools input{flex:1 1 240px;max-width:420px}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th,td{text-align:left;padding:9px 14px;border-bottom:1px solid rgba(42,24,11,.28);font-weight:400;color:var(--off)}
+thead th{font-weight:600;color:var(--ink);border-bottom:2px solid var(--ink)}
+td:first-child{width:122px}td:nth-child(2),tbody th{width:90px}td small{display:block;font-size:15px;line-height:1.35}td:last-child,thead th:last-child{text-align:right;white-space:nowrap}
+.have>*{background:rgba(255,240,206,.62);color:var(--ink)}.have th,.have b{font-weight:600}td b{font-weight:400}
+.mini-pile{position:relative;display:block;width:86px;height:41px}.mini-pile>*{position:absolute;inset:0;transform:var(--pose)}
+@media(max-width:600px){table{table-layout:fixed}th,td{padding:9px 5px;overflow-wrap:break-word}thead th{font-size:15px}td:first-child,thead th:first-child{width:74px}.mini-pile{width:60px;height:29px}tbody th,thead th:nth-child(2){width:62px}td:last-child,thead th:last-child{width:82px;font-size:15px;white-space:normal}}
+</style>
+<main id="view-divisas" hidden>
+<div class="hero"><h1 id="cur-title" tabindex="-1">Divisas del mundo</h1><p id="cur-summary"></p></div>
+<div class="tools"><input id="search" type="search" placeholder="Busca divisa, código o país" aria-label="Buscar divisa, código o país">
+<div class="seg" role="group" aria-label="Filtrar" id="filters"><button data-f="all">Todas</button><button data-f="have">Conseguidas</button><button data-f="missing">Me faltan</button></div></div>
+<table><thead><tr><th scope="col">Billete</th><th scope="col">Código</th><th scope="col">Divisa y países</th><th scope="col">Tengo</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="no-rows" style="padding:24px 14px" hidden>Ninguna divisa coincide. Prueba con el código, por ejemplo NOK.</p>
+</main>
+
+<style>
+#view-anadir{max-width:620px;margin:0 auto;padding-top:26px}#view-anadir h1{font-size:clamp(34px,5vw,46px);margin-bottom:8px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}.actions .btn{flex:1 1 220px}
+#stage{position:relative;margin-top:22px;touch-action:pan-y;user-select:none;-webkit-user-select:none;background:#1A0D04}#stage img{display:block;width:100%;max-height:68vh;object-fit:fill}
+#stage svg{position:absolute;inset:0;width:100%;height:100%}
+.corner{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;padding:0;border:3px solid #fff;border-radius:50%;background:rgba(122,16,48,.5);cursor:grab;touch-action:none}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:22px 0 26px;align-items:end}.shots p{margin-top:10px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}form>*{grid-column:1/-1}form .half{grid-column:auto}label{display:block;font-weight:500;margin-bottom:6px}
+#year.check{border:2.5px solid var(--red)}#year-hint{color:var(--red);font-weight:500;margin-top:-8px}
+</style>
+<main id="view-anadir" hidden>
+<section id="step-pick"><h1 tabindex="-1" id="pick-title">Añade un billete</h1><p id="pick-text"></p>
+<input type="file" id="file" accept="image/*" hidden>
+<div class="actions"><button class="btn main" id="use-photo">Hacer o elegir una foto</button><button class="btn" id="use-sample">Probar con una de ejemplo</button><button class="btn" id="skip-back" hidden>Seguir sin reverso</button></div></section>
+<section id="step-crop" hidden><h1 tabindex="-1" id="crop-title"></h1><p>Arrastra las esquinas hasta el borde del billete.</p>
+<div id="stage"><img id="photo" alt="Foto del billete sin recortar" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="shade" fill-rule="evenodd" fill="#1A0D04" opacity=".55"></path><path id="outline" fill="none" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"></path></svg></div>
+<div class="actions"><button class="btn main" id="crop">Recortar y seguir</button><button class="btn" id="retake">Cambiar la foto</button></div></section>
+<section id="step-review" hidden><h1 tabindex="-1" id="review-title">Revisa los datos</h1><p id="review-text"></p><div class="shots" id="shots"></div>
+<form id="form"><div><label for="country">País</label><input id="country" required></div><div><label for="currency">Divisa</label><select id="currency" required></select></div>
+<div class="half"><label for="amount">Valor</label><input id="amount" type="number" min="0.01" step="any" inputmode="decimal" required></div><div class="half"><label for="year">Año</label><input id="year" type="number" min="1600" max="2100" inputmode="numeric" required aria-describedby="year-hint"></div>
+<p id="year-hint">El año no se lee bien en la foto. Compruébalo en el billete.</p><p id="eur"></p>
+<div><label for="description">Qué aparece</label><textarea id="description" rows="4"></textarea></div><div><label for="by">Conseguido por</label><input id="by" placeholder="¿Quién te lo trajo?" required></div>
+<div class="actions" style="margin-top:4px"><button class="btn main">Publicar billete</button><button type="button" class="btn" id="restart">Empezar de nuevo</button></div></form></section>
+</main>
+
+<footer style="padding-top:60px;text-align:center;font-size:15px"><p>Maqueta con billetes ilustrados y nombres de ejemplo.</p><p>Cambio a euros del 28 de diciembre de 2026, de <a href="https://www.exchangerate-api.com">ExchangeRate-API</a>.</p></footer>
+</div>
+<script src="notes.js"></script>
+<script src="app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

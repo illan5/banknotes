@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.astro/
+.cloudflare/
+.wrangler/
+
+# secrets: never commit
+.env*
+.dev.vars*
+.secrets*
+
+.DS_Store
