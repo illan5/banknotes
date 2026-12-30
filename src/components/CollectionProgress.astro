@@ -8,7 +8,16 @@ interface Props {
 }
 const { collected, active, showLink = true } = Astro.props;
 const label = t("home.progress", { collected, active });
-const width = active > 0 ? (collected / active) * 100 : 0;
+
+// Blocks of wood in a tray. The last one is cut to size, so every new currency shows.
+const BLOCKS = 22;
+const filled = active > 0 ? Math.min(1, collected / active) * BLOCKS : 0;
+const blocks = Array.from({ length: Math.ceil(filled) }, (_, i) => ({
+  size: Math.min(1, filled - i),
+  shade: ((i * 37) % 5) * 0.05, // no two pieces of wood are the same
+  grain: `${(i * 173) % 900}px ${(i * 97) % 600}px`,
+  tilt: (((i * 29) % 5) - 2) * 0.4,
+}));
 ---
 
 <div class="progress">
@@ -17,15 +26,20 @@ const width = active > 0 ? (collected / active) * 100 : 0;
     {showLink && <a href="/currencies">{t("home.seeMissing")}</a>}
   </div>
   <div
-    class="groove"
+    class="tray"
     role="progressbar"
     aria-label={t("home.progressLabel")}
     aria-valuemin="0"
     aria-valuemax={active}
     aria-valuenow={collected}
     aria-valuetext={label}
+    style={`--blocks: ${BLOCKS}`}
   >
-    {collected > 0 && <div class="inlay" style={`width: ${width}%`} />}
+    {
+      blocks.map(({ size, shade, grain, tilt }) => (
+        <span style={`--size: ${size}; --shade: ${shade}; --grain: ${grain}; --tilt: ${tilt}deg`} />
+      ))
+    }
   </div>
 </div>
 
@@ -45,28 +59,37 @@ const width = active > 0 ? (collected / active) * 100 : 0;
     padding: 8px 0;
     font-weight: 600;
   }
-  /* A groove carved in the table: translucent, so the real grain shows through */
-  .groove {
-    height: 34px;
-    padding: 5px;
-    border-radius: 15px 18px 16px 19px / 17px 15px 18px 16px;
-    background: rgb(62 32 12 / 0.34);
-    box-shadow:
-      inset 0 4px 7px rgb(35 16 4 / 0.6),
-      inset 0 -1px 2px rgb(35 16 4 / 0.3),
-      0 1px 0 rgb(255 240 210 / 0.55);
-  }
-  /* A strip of dark walnut set into the groove */
-  .inlay {
-    min-width: 24px;
-    height: 100%;
-    border-radius: 11px 9px 12px 10px / 12px 10px 11px 12px;
+  /* A shallow tray carved in the table, with a mark where each block goes */
+  .tray {
+    display: flex;
+    height: 44px;
+    padding: 6px;
+    border-radius: 3px;
     background:
-      linear-gradient(rgb(255 225 180 / 0.24), transparent 40%, rgb(20 8 0 / 0.3)),
-      repeating-linear-gradient(1.2deg, transparent 0 3px, rgb(25 10 2 / 0.22) 3px 4px, transparent 4px 7px),
-      #6b3513;
+      repeating-linear-gradient(
+          90deg,
+          transparent 0 calc(100% / var(--blocks) - 1px),
+          rgb(35 16 4 / 0.4) calc(100% / var(--blocks) - 1px) calc(100% / var(--blocks))
+        )
+        content-box,
+      rgb(62 32 12 / 0.36);
     box-shadow:
-      0 2px 3px rgb(30 14 4 / 0.6),
-      inset 0 1px 0 rgb(255 220 170 / 0.35);
+      inset 0 3px 5px rgb(35 16 4 / 0.55),
+      0 1px 0 rgb(255 240 210 / 0.5);
+  }
+  /* Sawn walnut: straight edges and real grain, without any shine */
+  .tray span {
+    flex: none;
+    width: max(5px, calc(100% / var(--blocks) * var(--size) - 2px));
+    margin-right: 2px;
+    border: 1px solid #2f1608;
+    border-top-color: #a26a3d;
+    border-left-color: #8a5730;
+    border-radius: 2px;
+    background:
+      linear-gradient(rgb(84 38 12 / calc(0.62 + var(--shade))) 0 0),
+      url("../assets/wood-small.webp") var(--grain) / 700px auto;
+    box-shadow: 1px 3px 3px rgb(30 14 4 / 0.55);
+    transform: rotate(var(--tilt));
   }
 </style>

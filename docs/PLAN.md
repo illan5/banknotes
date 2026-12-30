@@ -1,6 +1,6 @@
 # Plan
 
-Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.com/illan5/banknotes. Siguiente: fase 4.
+Estado: fases 0 a 5 hechas y web publicada en billetesdelola.com, repo público en github.com/illan5/banknotes. De la fase 6 quedan la primera copia de seguridad y la consulta legal.
 
 **(Tú)** = lo haces a mano en una web. **(Claude)** = se lo pides a Claude en VS Code.
 
@@ -33,7 +33,7 @@ Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.c
 - [x] `npm run deploy` de la fase 2
 - [x] (Tú) Abrir Workers en el panel para crear el subdominio `workers.dev` de la cuenta (el cron lo exige; la web sigue sin usarlo)
 - [x] `npx cf workers triggers deploy` para activar el cron
-- [ ] Al día siguiente, comprobar el cambio a euros en producción
+- [x] Al día siguiente, comprobar el cambio a euros en producción
 
 ## Fase 3: cerrar el admin (antes de programarlo)
 - [x] (Tú) Cloudflare Zero Trust, plan gratuito (equipo `noisy-bush-fbf3`)
@@ -73,4 +73,4 @@ Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.c
 - [x] (Claude) Cabeceras de seguridad en las páginas públicas
 - [x] (Claude) `npm run backup`: copia de D1 y de las fotos, fuera del repo
 - [ ] (Tú) Hacer la primera copia con `npm run backup` y repetirla de vez en cuando
-- [ ] Comprobar que la tarea diaria guarda los cambios a euros en producción
+- [x] Comprobar que la tarea diaria guarda los cambios a euros en producción

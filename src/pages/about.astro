@@ -14,13 +14,14 @@ const collected = groups.filter((group) => group.isActive).length;
 <Layout title={t("nav.about")} section="about" rateDate={null}>
   <article>
     <h1>{t("about.title")}</h1>
-    <div class="portrait">
+    {/* A shortcut to the panel from a phone. Cloudflare Access protects it as always */}
+    <a class="portrait" href="/admin" rel="nofollow" aria-label={t("about.adminLink")}>
       <PassportPhoto
         src={photo?.url ?? lola}
         alt={t(photo ? "portrait.alt" : "about.photoAlt")}
         isDrawing={photo?.isDrawing}
       />
-    </div>
+    </a>
     <p>{t("about.start")}</p>
     <p>{t("about.tradition")}</p>
     <p><a href="/friends">{t("about.friends")}</a></p>
@@ -46,6 +47,7 @@ const collected = groups.filter((group) => group.isActive).length;
     margin-bottom: 26px;
   }
   .portrait {
+    display: block;
     float: right;
     width: clamp(132px, 30vw, 216px);
     margin: 4px 0 18px clamp(18px, 4vw, 44px);

@@ -1,8 +1,8 @@
 ---
 import map from "../assets/world-map.json";
 import { t } from "../i18n";
-import { groupUrl, type Currency } from "../lib/collection";
-import { formatCountry, formatList } from "../lib/format";
+import type { Currency } from "../lib/collection";
+import { formatCountry } from "../lib/format";
 
 interface Props {
   currencies: Currency[];
@@ -25,53 +25,80 @@ const inks = new Map(
 
 const countries = map.countries.map((shape) => {
   const found = collected.get(shape.code);
-  return {
-    ...shape,
-    ink: found && inks.get(found[0].code),
-    href: found && groupUrl(found[0].group!),
-    title:
-      found &&
-      t("currencies.mapCollected", {
-        country: formatCountry(shape.code),
-        currencies: formatList(found.map((currency) => currency.name)),
-      }),
-  };
+  return { ...shape, name: formatCountry(shape.code), ink: found && inks.get(found[0].code) };
 });
+// Painted countries go last, so their borders stay on top
+const shapes = [...countries.filter(({ ink }) => !ink), ...countries.filter(({ ink }) => ink)];
 ---
 
-<figure>
+<world-map>
   {/* The table below says the same in text, so the map is skipped by screen readers */}
-  <svg viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">
-    {
-      countries.map(
-        ({ d, dot, href }) =>
-          !href && (
-            <>
-              {d && <path d={d} />}
-              {dot && <circle cx={dot[0]} cy={dot[1]} r="1.6" />}
-            </>
-          ),
-      )
+  <div class="map" aria-hidden="true">
+    <svg viewBox={`0 0 ${map.width} ${map.height}`}>
+      {
+        shapes.map(({ d, dot, ink, name }) => (
+          <g data-name={name} class:list={{ collected: ink }} style={ink && `fill: ${ink}`}>
+            {d && <path d={d} />}
+            {dot && <circle cx={dot[0]} cy={dot[1]} r={ink ? 3 : 1.6} />}
+          </g>
+        ))
+      }
+    </svg>
+    <span class="label" hidden></span>
+  </div>
+  <p>{t("currencies.map")}</p>
+</world-map>
+
+<script>
+  const REACH = [0, 5, 10, 15]; // px around the finger, because many countries are tiny
+
+  class WorldMap extends HTMLElement {
+    connectedCallback() {
+      const map = this.querySelector<HTMLElement>(".map")!;
+      const label = this.querySelector<HTMLElement>(".label")!;
+      let selected: Element | undefined;
+
+      map.addEventListener("click", ({ clientX, clientY }) => {
+        const country = this.findCountry(clientX, clientY);
+        selected?.classList.remove("selected");
+        selected = country === selected ? undefined : country;
+        label.hidden = !selected;
+        if (!selected) return;
+        selected.classList.add("selected");
+        label.textContent = selected.getAttribute("data-name");
+        // Above the finger, without leaving the map
+        const box = map.getBoundingClientRect();
+        const half = label.offsetWidth / 2;
+        const x = Math.max(half, Math.min(box.width - half, clientX - box.left));
+        label.style.left = `${x}px`;
+        label.style.top = `${clientY - box.top}px`;
+      });
     }
-    {
-      countries.map(
-        ({ d, dot, ink, href, title }) =>
-          href && (
-            <a href={href} tabindex="-1" style={`fill: ${ink}`}>
-              <title>{title}</title>
-              {d && <path d={d} />}
-              {dot && <circle cx={dot[0]} cy={dot[1]} r="3" />}
-            </a>
-          ),
-      )
+
+    // The country under a point, or else the nearest one within reach
+    private findCountry(x: number, y: number): Element | undefined {
+      for (const distance of REACH) {
+        for (let i = 0; i < 8; i++) {
+          const angle = (i * Math.PI) / 4;
+          const country = document
+            .elementFromPoint(x + Math.cos(angle) * distance, y + Math.sin(angle) * distance)
+            ?.closest("[data-name]");
+          if (country) return country;
+        }
+      }
     }
-  </svg>
-  <figcaption>{t("currencies.map")}</figcaption>
-</figure>
+  }
+  customElements.define("world-map", WorldMap);
+</script>
 
 <style>
-  figure {
-    margin: 0;
+  world-map {
+    display: block;
+  }
+  .map {
+    position: relative;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
   svg {
     display: block;
@@ -80,27 +107,41 @@ const countries = map.countries.map((shape) => {
     overflow: visible;
   }
   /* Missing countries: only burnt into the wood */
-  path,
-  circle {
-    fill: rgb(62 32 12 / 0.17);
-    stroke: rgb(62 32 12 / 0.5);
-    stroke-width: 0.5;
+  g {
+    fill: rgb(62 32 12 / 0.4);
+    stroke: rgb(42 20 6 / 0.8);
+    stroke-width: 0.6;
     stroke-linejoin: round;
   }
   /* Collected countries: painted, with the grain showing through */
-  a path,
-  a circle {
-    fill: inherit;
-    fill-opacity: 0.88;
-    stroke: rgb(42 24 11 / 0.8);
-    transition: fill-opacity 0.2s;
+  .collected {
+    fill-opacity: 0.95;
+    stroke: rgb(42 24 11 / 0.95);
   }
-  a:hover path,
-  a:hover circle {
-    fill-opacity: 1;
-    stroke-width: 1.2;
+  .selected {
+    stroke: var(--light);
+    stroke-width: 1.1;
   }
-  figcaption {
+  .selected:not(.collected) {
+    fill: var(--ink);
+  }
+  .label {
+    position: absolute;
+    width: max-content;
+    max-width: 100%;
+    padding: 6px 13px;
+    background: var(--ink);
+    color: var(--light);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    pointer-events: none;
+    transform: translate(-50%, calc(-100% - 14px));
+  }
+  .label[hidden] {
+    display: none;
+  }
+  p {
     margin-top: 14px;
     font-size: 15px;
     text-align: center;

@@ -41,8 +41,7 @@
   "friends.count.one": "{count} billete",
   "friends.count.other": "{count} billetes",
   "currencies.title": "Divisas del mundo",
-  "currencies.map": "Los países coloreados usan una divisa que ya está en la colección.",
-  "currencies.mapCollected": "{country}: {currencies}",
+  "currencies.map": "Los países coloreados usan una divisa que ya está en la colección. Toca un país para ver su nombre.",
   "currencies.search": "Busca divisa, código o país",
   "currencies.filter": "Filtrar",
   "currencies.all": "Todas",
@@ -187,5 +186,6 @@
   "invite.drawingAlt": "Tu retrato en grabado",
   "portrait.choices": "Elige cuál se publica",
   "portrait.isPublic": "Publicada",
-  "group.next": "Pasar al siguiente billete"
+  "group.next": "Pasar al siguiente billete",
+  "about.adminLink": "Administrar la colección"
 }
