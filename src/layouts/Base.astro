@@ -8,6 +8,7 @@ import "@fontsource/work-sans/latin-500.css";
 import "@fontsource/work-sans/latin-600.css";
 import "@fontsource/work-sans/latin-ext-400.css";
 import "../styles/global.css";
+import share from "../assets/share.jpg?url";
 import { locale, t } from "../i18n";
 
 interface Props {
@@ -16,6 +17,7 @@ interface Props {
   homeUrl?: string;
 }
 const { title, siteName = t("site.title"), homeUrl = "/" } = Astro.props;
+const shareUrl = new URL(share, Astro.url.origin).href;
 ---
 
 <!doctype html>
@@ -25,6 +27,17 @@ const { title, siteName = t("site.title"), homeUrl = "/" } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={t("site.description")} />
     <title>{title ? `${title} · ${siteName}` : siteName}</title>
+    {/* The preview in WhatsApp and other apps, which need the full address of the image */}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={siteName} />
+    <meta property="og:title" content={title ?? siteName} />
+    <meta property="og:description" content={t("site.description")} />
+    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.url.origin).href} />
+    <meta property="og:image" content={shareUrl} />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
   <body>
     <div class="wrap">
