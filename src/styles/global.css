@@ -74,6 +74,8 @@ a:hover {
 .hand {
   color: var(--red);
   font: 600 27px/1.1 Caveat, cursive;
+  /* Safari cuts off the strokes that go beyond the last letter */
+  padding-right: 0.2em;
   transform: rotate(-2deg);
 }
 @media (prefers-reduced-motion: reduce) {

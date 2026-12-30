@@ -109,7 +109,9 @@ const detail = isSingle
     }
 
     private setAngle(layer: HTMLElement, degrees: number) {
-      layer.style.setProperty("--angle", `${layer.dataset.turns === "true" ? degrees : 0}deg`);
+      const angle = layer.dataset.turns === "true" ? degrees : 0;
+      layer.style.setProperty("--angle", `${angle}deg`);
+      layer.classList.toggle("turned", Math.round(angle / 180) % 2 !== 0);
     }
 
     private drag(dx: number) {
@@ -251,8 +253,10 @@ const detail = isSingle
   .movable .layer[data-place="0"] {
     --fold: 28px;
   }
-  /* The corner can be clicked, with some room around it for fingers */
-  .movable .layer[data-place="0"] :global([data-corner])::after {
+  /* The corner can be clicked, with some room around it for fingers. Only on the side that
+     can be seen, because browsers also find the hidden one */
+  .movable .layer[data-place="0"]:not(.turned) :global(.face:not(.back) [data-corner])::after,
+  .movable .layer[data-place="0"].turned :global(.back [data-corner])::after {
     content: "";
     position: absolute;
     inset: -14px -8px -8px -14px;

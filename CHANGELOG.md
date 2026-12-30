@@ -6,6 +6,9 @@ features, the third with fixes.
 
 ## Unreleased
 
+- Safari: country and currency lists are easier to tap, and handwritten names are no longer cut off.
+- Clicking the lower left corner of a turned banknote opens its page instead of turning it back.
+
 ## 1.0.0 - 2026-12-30
 
 First public version.
