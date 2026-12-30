@@ -131,11 +131,12 @@ class PortraitEditor extends HTMLElement {
     const buttons = this.querySelectorAll<HTMLButtonElement>("button");
     buttons.forEach((button) => (button.disabled = true));
     try {
-      const response = await adminRequest("/admin/api/portrait", method, body);
+      const response = await adminRequest(this.dataset.url!, method, body, this.dataset.token);
       if (!response) return this.notify(this.messages.signedOut);
+      if (response.status === 404) return this.notify(this.messages.expired);
       if (!response.ok) return this.notify(this.messages.failed);
       this.photo = undefined;
-      location.assign("/about");
+      this.dispatchEvent(new Event("saved"));
     } catch {
       this.notify(this.messages.failed);
     } finally {

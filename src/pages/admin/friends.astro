@@ -1,29 +1,65 @@
 ---
+import PassportPhoto from "../../components/PassportPhoto.astro";
 import { plural, t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { MAX_FRIEND_NAME, parseFriendName } from "../../lib/banknote-input";
+import { formatDate } from "../../lib/format";
 import { deleteFriend, getAllFriends, renameFriend } from "../../lib/friends";
+import {
+  approvePhoto,
+  createInvite,
+  rejectPhoto,
+  removePhoto,
+  revokeInvite,
+} from "../../lib/invites";
 
 let error: string | undefined;
 let failedId: number | undefined;
 let typedName = "";
+let invite: { id: number; url: string } | undefined;
 
 // Plain forms: they work without scripts. The middleware has already checked the origin.
 if (Astro.request.method === "POST") {
   const form = await Astro.request.formData().catch(() => new FormData());
   const idText = String(form.get("id"));
   const id = /^\d{1,9}$/.test(idText) ? Number(idText) : 0;
-  if (form.get("action") === "delete") {
-    if (!(await deleteFriend(id))) error = t("adminFriends.hasBanknotes");
-  } else {
-    typedName = String(form.get("name") ?? "").slice(0, 200);
-    const name = parseFriendName(typedName);
-    if (!name) error = t("adminFriends.badName", { max: MAX_FRIEND_NAME });
-    else if (!(await renameFriend(id, name))) error = t("adminFriends.nameTaken");
+  const photo = String(form.get("photo"));
+  switch (form.get("action")) {
+    case "rename": {
+      typedName = String(form.get("name") ?? "").slice(0, 200);
+      const name = parseFriendName(typedName);
+      if (!name) error = t("adminFriends.badName", { max: MAX_FRIEND_NAME });
+      else if (!(await renameFriend(id, name))) error = t("adminFriends.nameTaken");
+      if (error) failedId = id;
+      break;
+    }
+    case "delete":
+      if (!(await deleteFriend(id))) error = t("adminFriends.hasBanknotes");
+      break;
+    case "invite": {
+      const token = await createInvite(id);
+      if (token) invite = { id, url: `${Astro.url.origin}/invite#${token}` };
+      else error = t("adminFriends.changed");
+      break;
+    }
+    case "revoke":
+      await revokeInvite(id);
+      break;
+    case "approve":
+      if (!(await approvePhoto(id, photo))) error = t("adminFriends.changed");
+      break;
+    case "reject":
+      if (!(await rejectPhoto(id, photo))) error = t("adminFriends.changed");
+      break;
+    case "remove-photo":
+      await removePhoto(id);
+      break;
+    default:
+      error = t("adminFriends.changed");
   }
-  if (!error) return Astro.redirect("/admin/friends", 303);
-  failedId = id;
-  Astro.response.status = 422;
+  // The new link is shown only in this response
+  if (!error && !invite) return Astro.redirect(id ? `/admin/friends#friend-${id}` : "/admin/friends", 303);
+  if (error) Astro.response.status = 422;
 }
 
 const friends = await getAllFriends();
@@ -37,9 +73,9 @@ const friends = await getAllFriends();
     {friends.length === 0 && <p>{t("friends.empty")}</p>}
     <ul>
       {
-        friends.map(({ id, name, banknotes }) => (
-          <li>
-            <form method="post">
+        friends.map(({ id, name, banknotes, photoKey, pendingPhotoKey, inviteExpiresAt }) => (
+          <li id={`friend-${id}`}>
+            <form method="post" class="rename">
               <input type="hidden" name="id" value={id} />
               <input
                 name="name"
@@ -63,12 +99,82 @@ const friends = await getAllFriends();
                 </button>
               </form>
             )}
+            {pendingPhotoKey && (
+              <form method="post" class="review">
+                <input type="hidden" name="id" value={id} />
+                <input type="hidden" name="photo" value={pendingPhotoKey} />
+                <div class="portrait">
+                  <PassportPhoto
+                    src={`/admin/api/friend-photos/${id}?${pendingPhotoKey.slice(-12)}`}
+                    alt={t("friends.photoAlt", { name })}
+                  />
+                </div>
+                <div>
+                  <strong>{t("adminFriends.review")}</strong>
+                  <button class="button" name="action" value="approve">{t("adminFriends.approve")}</button>
+                  <button class="delete" name="action" value="reject">{t("adminFriends.reject")}</button>
+                </div>
+              </form>
+            )}
+            {invite?.id === id && (
+              <div class="invite" data-invite>
+                <label>
+                  {t("adminFriends.linkFor", { name })}
+                  <input type="text" readonly value={invite.url} />
+                </label>
+                <button type="button" class="button" data-copied={t("adminFriends.copied")}>
+                  {t("adminFriends.copy")}
+                </button>
+                <p>{t("adminFriends.linkHint")}</p>
+              </div>
+            )}
+            <form method="post" class="photo-actions">
+              <input type="hidden" name="id" value={id} />
+              {photoKey && (
+                <div class="portrait small">
+                  <PassportPhoto src={`/photos/${photoKey}`} alt={t("friends.photoAlt", { name })} />
+                </div>
+              )}
+              {inviteExpiresAt ? (
+                <>
+                  {invite?.id !== id && (
+                    <span>
+                      {t("adminFriends.linkActive", { date: formatDate(inviteExpiresAt.slice(0, 10)) })}
+                    </span>
+                  )}
+                  <button class="link" name="action" value="revoke">{t("adminFriends.revoke")}</button>
+                  {invite?.id !== id && (
+                    <button class="link" name="action" value="invite">{t("adminFriends.newLink")}</button>
+                  )}
+                </>
+              ) : (
+                <button class="link" name="action" value="invite">{t("adminFriends.invite")}</button>
+              )}
+              {photoKey && (
+                <button class="link" name="action" value="remove-photo">{t("adminFriends.removePhoto")}</button>
+              )}
+            </form>
           </li>
         ))
       }
     </ul>
   </div>
 </AdminLayout>
+
+<script>
+  const invite = document.querySelector<HTMLElement>("[data-invite]");
+  if (invite) {
+    const input = invite.querySelector("input")!;
+    const button = invite.querySelector("button")!;
+    invite.scrollIntoView({ block: "center" });
+    input.addEventListener("focus", () => input.select());
+    button.addEventListener("click", async () => {
+      input.select();
+      await navigator.clipboard.writeText(input.value);
+      button.textContent = button.dataset.copied!;
+    });
+  }
+</script>
 
 <style>
   .page {
@@ -97,7 +203,7 @@ const friends = await getAllFriends();
     padding: 16px 0 10px;
     border-bottom: 1px solid rgb(42 24 11 / 0.28);
   }
-  li form:not(.empty) {
+  .rename {
     display: flex;
     gap: 12px;
   }
@@ -120,6 +226,57 @@ const friends = await getAllFriends();
     min-height: 40px;
     margin: 6px 0 0;
     line-height: 40px;
+  }
+  .review,
+  .photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    align-items: center;
+  }
+  .review {
+    flex-wrap: nowrap;
+    margin: 12px 0;
+  }
+  .review strong {
+    display: block;
+    margin-bottom: 10px;
+  }
+  .portrait {
+    flex: none;
+    width: 132px;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(3px 7px 7px rgb(40 20 5 / 0.42));
+  }
+  .small {
+    width: 52px;
+  }
+  .invite {
+    display: grid;
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .invite label {
+    font-weight: 500;
+  }
+  .invite input {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .invite p {
+    margin: 0;
+    line-height: 1.5;
+  }
+  .link {
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
   }
   .delete {
     min-height: 40px;

@@ -1,5 +1,6 @@
 ---
 import BanknotePhoto from "../components/BanknotePhoto.astro";
+import PassportPhoto from "../components/PassportPhoto.astro";
 import { plural, t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
 import { getFriends } from "../lib/collection";
@@ -18,6 +19,14 @@ const TILTS = [-4, 3, -2, 4, -3];
     friends.map((friend) => (
       <section id={`friend-${friend.id}`}>
         <div class="who">
+          {friend.photoKey && (
+            <div class="portrait" style={`--tilt: ${TILTS[friend.id % TILTS.length]}deg`}>
+              <PassportPhoto
+                src={`/photos/${friend.photoKey}`}
+                alt={t("friends.photoAlt", { name: friend.name })}
+              />
+            </div>
+          )}
           <h2 class="hand">{friend.name}</h2>
           <p>{plural("friends.count", friend.banknotes.length)}</p>
         </div>
@@ -59,6 +68,12 @@ const TILTS = [-4, 3, -2, 4, -3];
     box-shadow: 0 -1px 0 rgb(255 240 210 / 0.3);
     scroll-margin-top: 12px;
   }
+  .portrait {
+    width: 112px;
+    margin-bottom: 14px;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(3px 7px 7px rgb(40 20 5 / 0.42));
+    transform: rotate(var(--tilt));
+  }
   .who h2 {
     width: fit-content;
     font-size: 44px;
@@ -99,6 +114,11 @@ const TILTS = [-4, 3, -2, 4, -3];
       display: flex;
       gap: 16px;
       align-items: baseline;
+    }
+    .portrait {
+      align-self: center;
+      width: 84px;
+      margin: 0;
     }
     ul {
       gap: 26px 20px;

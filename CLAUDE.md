@@ -20,14 +20,15 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - Spanish has no URL prefix; future languages use one (`/en/...`).
 - Names: Worker `banknotes`, D1 `banknotes-db`, R2 `banknotes-photos`.
   Bindings `DB`, `PHOTOS`, `ANTHROPIC_API_KEY`.
-- Routes: `/`, `/banknotes/[id]`, `/currencies`, `/currencies/[code]`, `/friends`, `/about`, `/admin`,
+- Routes: `/`, `/banknotes/[id]`, `/currencies`, `/currencies/[code]`, `/friends`, `/about`, `/invite`, `/admin`,
   `/admin/api/*`, `/photos/[...key]`.
 
 # Data
 - `currencies`: code, is_active
 - `currency_translations`: currency_code, locale, name, countries
 - `currency_countries`: currency_code, country_code, position
-- `friends`: id, name (who brought each banknote; names are public)
+- `friends`: id, name (who brought each banknote; names are public), photo_key,
+  pending_photo_key (private until an admin approves it), invite_hash, invite_expires_at
 - `banknotes`: id, currency_code, country_code, denomination, year, friend_id,
   front_photo_key, back_photo_key, status (draft | published)
 - `banknote_translations`: banknote_id, locale, description

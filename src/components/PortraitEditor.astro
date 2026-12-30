@@ -1,0 +1,104 @@
+---
+import { t } from "../i18n";
+import PassportPhoto from "./PassportPhoto.astro";
+
+// Frames a photo as a passport photo and sends it to a URL. When it is done it fires
+// a "saved" event, and the page decides what comes next.
+interface Props {
+  src: string;
+  alt: string;
+  url: string;
+  intro: string;
+  saveLabel: string;
+  removeLabel?: string;
+}
+const { src, alt, url, intro, saveLabel, removeLabel } = Astro.props;
+const messages = {
+  badPhoto: t("editor.badPhoto"),
+  failed: t("editor.failed"),
+  signedOut: t("editor.signedOut"),
+  expired: t("invite.expired"),
+};
+---
+
+<portrait-editor data-url={url} data-messages={JSON.stringify(messages)}>
+  <p data-intro>{intro}</p>
+  <p data-help hidden>{t("portrait.help")}</p>
+  <p class="notice" role="alert" hidden></p>
+  <div class="frame"><PassportPhoto {src} {alt} /></div>
+  <label hidden data-zoom>
+    {t("portrait.zoom")}
+    <input type="range" min="1" max="4" step="0.01" value="1" />
+  </label>
+  <input type="file" accept="image/*" hidden />
+  <div class="actions">
+    <button type="button" class="button" data-save hidden>{saveLabel}</button>
+    <button type="button" class="button" data-choose>{t("portrait.choose")}</button>
+    {removeLabel && <button type="button" class="button plain" data-remove>{removeLabel}</button>}
+  </div>
+</portrait-editor>
+
+<script>
+  import "../scripts/portrait-editor";
+</script>
+
+<style>
+  portrait-editor {
+    display: block;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .notice {
+    margin-top: 18px;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--light);
+    font-weight: 500;
+  }
+  .frame {
+    width: min(270px, 74vw);
+    margin: 26px auto;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(4px 9px 9px rgb(40 20 5 / 0.42));
+  }
+  .frame :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: sepia(0.3) saturate(0.82) contrast(0.92) brightness(1.04);
+  }
+  .frame.editing {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  label {
+    display: block;
+    font-weight: 500;
+  }
+  input[type="range"] {
+    display: block;
+    width: 100%;
+    height: 44px;
+    accent-color: var(--red);
+  }
+  .actions {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .plain {
+    background: none;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .plain:hover {
+    background: none;
+    color: var(--red);
+  }
+  .button:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+</style>

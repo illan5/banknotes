@@ -194,11 +194,22 @@ export async function getCurrencies() {
 
 // Friends with at least one published banknote, the most generous first
 export async function getFriends() {
-  const { groups, rateDate } = await getCollection();
-  const friends = new Map<number, Friend & { banknotes: Banknote[] }>();
+  const [{ groups, rateDate }, photos] = await Promise.all([
+    getCollection(),
+    env.DB.prepare("SELECT id, photo_key FROM friends WHERE photo_key IS NOT NULL").all<{
+      id: number;
+      photo_key: string;
+    }>(),
+  ]);
+  const photoKeys = new Map(photos.results.map((row) => [row.id, row.photo_key]));
+  const friends = new Map<number, Friend & { photoKey?: string; banknotes: Banknote[] }>();
   for (const note of groups.flatMap((group) => group.banknotes)) {
     if (!note.friend) continue;
-    const friend = friends.get(note.friend.id) ?? { ...note.friend, banknotes: [] };
+    const friend = friends.get(note.friend.id) ?? {
+      ...note.friend,
+      photoKey: photoKeys.get(note.friend.id),
+      banknotes: [],
+    };
     friend.banknotes.push(note);
     friends.set(friend.id, friend);
   }

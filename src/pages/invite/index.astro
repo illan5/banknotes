@@ -1,0 +1,99 @@
+---
+import placeholder from "../../assets/friend.svg?url";
+import PortraitEditor from "../../components/PortraitEditor.astro";
+import { t } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+Astro.response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+Astro.response.headers.set("Referrer-Policy", "same-origin");
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+---
+
+<Layout title={t("invite.title")} rateDate={null}>
+  <div class="page">
+    <p data-state="loading">{t("invite.loading")}</p>
+    <div data-state="failed" hidden>
+      <h1>{t("invite.failedTitle")}</h1>
+      <p>{t("invite.failed")}</p>
+    </div>
+    <div data-state="expired" hidden>
+      <h1>{t("invite.expiredTitle")}</h1>
+      <p>{t("invite.expired")}</p>
+    </div>
+    <div data-state="ready" hidden>
+      <h1 data-hello={t("invite.hello")}></h1>
+      <PortraitEditor
+        src={placeholder}
+        alt=""
+        url="/invite/photo"
+        intro={t("invite.intro")}
+        saveLabel={t("invite.send")}
+      />
+      <p class="privacy">{t("invite.privacy")}</p>
+    </div>
+    <div data-state="done" role="status" hidden>
+      <h1>{t("invite.doneTitle")}</h1>
+      <p>{t("invite.done")}</p>
+      <p><a href="/">{t("invite.visit")}</a></p>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  // The token comes after the #, a part that browsers never send to the server
+  const token = location.hash.slice(1);
+  const editor = document.querySelector<HTMLElement>("portrait-editor")!;
+  const show = (state: string) => {
+    for (const element of document.querySelectorAll<HTMLElement>("[data-state]")) {
+      element.hidden = element.dataset.state !== state;
+    }
+    scrollTo(0, 0);
+  };
+
+  async function start() {
+    if (!/^[\w-]{43}$/.test(token)) return show("expired");
+    try {
+      const response = await fetch("/invite/photo", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.status === 404) return show("expired");
+      if (!response.ok) return show("failed");
+      const { name } = (await response.json()) as { name: string };
+      const title = document.querySelector<HTMLElement>("[data-hello]")!;
+      title.textContent = title.dataset.hello!.replace("{name}", () => name);
+      editor.dataset.token = token;
+      show("ready");
+    } catch {
+      show("failed");
+    }
+  }
+
+  editor.addEventListener("saved", () => {
+    history.replaceState(null, "", location.pathname);
+    show("done");
+  });
+  addEventListener("hashchange", () => location.reload());
+  void start();
+</script>
+
+<style>
+  .page {
+    max-width: 480px;
+    margin: 0 auto;
+    padding-top: clamp(24px, 4vw, 44px);
+  }
+  [hidden] {
+    display: none;
+  }
+  h1 {
+    margin-bottom: 10px;
+    font-size: clamp(36px, 5vw, 56px);
+  }
+  .privacy {
+    margin-top: 22px;
+  }
+  [data-state="done"] p + p {
+    margin-top: 16px;
+  }
+</style>

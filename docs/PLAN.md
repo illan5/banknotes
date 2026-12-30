@@ -50,8 +50,8 @@ Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.c
 - [x] (Claude) 4.2 Añadir: foto de anverso y reverso, cuatro esquinas, recorte, datos, amigo y borrador
 - [x] (Claude) 4.3 Gestionar: editar, publicar, volver a borrador y borrar
 - [x] (Claude) 4.4 Amigos y foto de Lola (sin foto se ve el dibujo, `src/assets/lola.svg`)
-- [ ] 4.5 Desplegar y subir un billete real desde el móvil
-- [ ] (Claude) 4.6 Enlace personal, único y con caducidad, para que cada amigo suba su foto; se aprueba antes de publicarla
+- [x] 4.5 Desplegar y subir un billete real desde el móvil
+- [x] (Claude) 4.6 Enlace personal, único y con caducidad, para que cada amigo suba su foto; se aprueba antes de publicarla
 
 ## Fase 5: autocompletar con IA
 - [ ] (Tú) API key en platform.claude.com con poco saldo, límite mensual y sin recarga automática
