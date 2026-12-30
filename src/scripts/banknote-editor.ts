@@ -22,7 +22,8 @@ class BanknoteEditor extends HTMLElement {
   private side: Side = "front";
   private photo?: HTMLCanvasElement;
   private corners: Point[] = [];
-  private isDone = false;
+  private removesBack = false;
+  private hasChanges = false;
 
   connectedCallback() {
     this.messages = JSON.parse(this.dataset.messages!);
@@ -38,6 +39,7 @@ class BanknoteEditor extends HTMLElement {
         if (file) void this.openPhoto(file);
       });
     }
+    on("[data-remove-back]", () => this.removeBack());
     on("[data-skip]", () => this.show("details"));
     on("[data-retake]", () => this.pick(this.side));
     on("[data-rotate]", () => this.setPhoto(rotatePhoto(this.photo!)));
@@ -47,8 +49,9 @@ class BanknoteEditor extends HTMLElement {
 
     this.setUpCorners();
     this.setUpForm();
+    this.setUpDelete();
     addEventListener("beforeunload", (event) => {
-      if (this.shots.front && !this.isDone) event.preventDefault();
+      if (this.hasChanges) event.preventDefault();
     });
   }
 
@@ -72,11 +75,37 @@ class BanknoteEditor extends HTMLElement {
     this.find(`[data-step="${step}"] h1`).focus({ preventScroll: true });
   }
 
+  private hasPhoto(side: Side) {
+    return this.find(`[data-shot="${side}"] img`).hasAttribute("src");
+  }
+
+  private removeBack() {
+    delete this.shots.back;
+    this.removesBack = true;
+    this.hasChanges = true;
+    this.showShot("back");
+  }
+
+  // Shows the crop on the form, or nothing if there is none
+  private showShot(side: Side, cropped?: Blob) {
+    const image = this.find<HTMLImageElement>(`[data-shot="${side}"] img`);
+    URL.revokeObjectURL(image.src);
+    if (cropped) image.src = URL.createObjectURL(cropped);
+    else image.removeAttribute("src");
+    image.hidden = !cropped;
+    this.find(`[data-redo="${side}"]`).textContent = this.messages[cropped ? "change" : "add"];
+    if (side === "back") this.find("[data-remove-back]").hidden = !cropped;
+  }
+
   private pick(side: Side) {
     this.side = side;
     this.find("[data-pick-title]").textContent = this.messages[`${side}Title`];
     this.find("[data-pick-text]").textContent = this.messages[`${side}Text`];
-    this.find("[data-skip]").hidden = side === "front";
+    // Without a front photo there is nothing to go back to
+    const hasPhoto = this.hasPhoto(side);
+    const skip = this.find("[data-skip]");
+    skip.hidden = side === "front" && !hasPhoto;
+    skip.textContent = this.messages[hasPhoto ? "keepPhoto" : "skipBack"];
     this.show("pick");
   }
 
@@ -153,13 +182,10 @@ class BanknoteEditor extends HTMLElement {
         cropped: await encodePhoto(cropped, 0.88),
         original: await encodePhoto(this.photo!, 0.82),
       };
-      const wasNew = !this.shots[this.side];
+      const wasNew = !this.hasPhoto(this.side);
+      this.hasChanges = true;
       this.shots[this.side] = shot;
-      const image = this.find<HTMLImageElement>(`[data-shot="${this.side}"] img`);
-      URL.revokeObjectURL(image.src);
-      image.src = URL.createObjectURL(shot.cropped);
-      image.hidden = false;
-      this.find(`[data-redo="${this.side}"]`).textContent = this.messages.change;
+      this.showShot(this.side, shot.cropped);
       // After the first front photo comes the back; otherwise, the form
       if (this.side === "front" && wasNew) this.pick("back");
       else this.show("details");
@@ -177,6 +203,11 @@ class BanknoteEditor extends HTMLElement {
     country.addEventListener("change", () => {
       currency.value = country.selectedOptions[0]?.dataset.currency ?? "";
     });
+    form.addEventListener("input", () => (this.hasChanges = true));
+    // Enter in a field must not publish by accident
+    form.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+    });
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const status = (event.submitter as HTMLButtonElement | null)?.value ?? "draft";
@@ -192,22 +223,11 @@ class BanknoteEditor extends HTMLElement {
       data.set(side, shot.cropped, side);
       data.set(`${side}_original`, shot.original, `${side}_original`);
     }
-    const buttons = form.querySelectorAll<HTMLButtonElement>(".actions button");
-    const setSaving = (isSaving: boolean) => {
-      buttons.forEach((button) => (button.disabled = isSaving));
-      this.find("[data-saving]").hidden = !isSaving;
-    };
-    setSaving(true);
+    if (this.removesBack && !this.shots.back) data.set("remove_back", "1");
+    this.setSaving(true);
     try {
-      // An expired session answers with a redirect to the login page
-      const response = await fetch("/admin/api/banknotes", {
-        method: "POST",
-        body: data,
-        redirect: "manual",
-      });
-      if (response.type === "opaqueredirect" || response.status === 403) {
-        return this.notify(this.messages.signedOut);
-      }
+      const response = await this.send(this.dataset.method!, data);
+      if (!response) return;
       const result = (await response.json()) as { id?: number; invalid?: string[] };
       for (const field of form.querySelectorAll("[name]")) {
         const isInvalid = result.invalid?.includes(field.getAttribute("name")!) ?? false;
@@ -219,12 +239,55 @@ class BanknoteEditor extends HTMLElement {
       if (!response.ok) {
         return this.notify(this.messages[response.status === 422 ? "invalid" : "failed"]);
       }
-      this.isDone = true;
+      this.hasChanges = false;
       location.assign(status === "published" ? `/banknotes/${result.id}` : "/admin");
     } catch {
       this.notify(this.messages.failed);
     } finally {
-      setSaving(false);
+      this.setSaving(false);
+    }
+  }
+
+  private setSaving(isSaving: boolean) {
+    this.querySelectorAll<HTMLButtonElement>("form button, [data-delete]").forEach(
+      (button) => (button.disabled = isSaving),
+    );
+    this.find("[data-saving]").hidden = !isSaving;
+  }
+
+  // An expired session answers with a redirect to the login page
+  private async send(method: string, body?: FormData) {
+    const response = await fetch(this.dataset.url!, { method, body, redirect: "manual" });
+    if (response.type !== "opaqueredirect" && response.status !== 403) return response;
+    this.notify(this.messages.signedOut);
+  }
+
+  private setUpDelete() {
+    const dialog = this.querySelector("dialog");
+    if (!dialog) return;
+    this.find("[data-delete]").addEventListener("click", () => {
+      dialog.returnValue = "";
+      dialog.showModal();
+    });
+    dialog.addEventListener("close", () => {
+      if (dialog.returnValue === "delete") void this.delete();
+    });
+  }
+
+  private async delete() {
+    this.notify();
+    this.setSaving(true);
+    try {
+      const response = await this.send("DELETE");
+      if (!response) return;
+      // 404: somebody else has already deleted it
+      if (!response.ok && response.status !== 404) return this.notify(this.messages.failed);
+      this.hasChanges = false;
+      location.assign("/admin");
+    } catch {
+      this.notify(this.messages.failed);
+    } finally {
+      this.setSaving(false);
     }
   }
 }

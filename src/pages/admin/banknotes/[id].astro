@@ -1,0 +1,14 @@
+---
+import BanknoteEditor from "../../../components/BanknoteEditor.astro";
+import { t } from "../../../i18n";
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { getAnyBanknote } from "../../../lib/collection";
+
+const note = await getAnyBanknote(Astro.params.id!);
+if (!note) return Astro.redirect("/admin");
+---
+
+<AdminLayout title={t("editor.editTitle")}>
+  <a class="back" href="/admin">{t("editor.backToList")}</a>
+  <BanknoteEditor {note} />
+</AdminLayout>

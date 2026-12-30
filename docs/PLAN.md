@@ -48,7 +48,7 @@ Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.c
 ## Fase 4: añadir billetes desde el móvil
 - [x] (Claude) 4.1 Acceso: middleware que valida el token de Access, control de `Origin` y portada del panel
 - [x] (Claude) 4.2 Añadir: foto de anverso y reverso, cuatro esquinas, recorte, datos, amigo y borrador
-- [ ] (Claude) 4.3 Gestionar: editar, publicar, volver a borrador y borrar
+- [x] (Claude) 4.3 Gestionar: editar, publicar, volver a borrador y borrar
 - [ ] (Claude) 4.4 Amigos y foto de Lola (ahora es un dibujo, `src/assets/lola.svg`)
 - [ ] 4.5 Desplegar y subir un billete real desde el móvil
 - [ ] (Claude) 4.6 Enlace personal, único y con caducidad, para que cada amigo suba su foto; se aprueba antes de publicarla

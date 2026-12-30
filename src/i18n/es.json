@@ -106,5 +106,16 @@
   "editor.badCorners": "Las esquinas se cruzan o están demasiado juntas. Colócalas sobre los bordes del billete.",
   "editor.invalid": "Revisa los campos marcados.",
   "editor.failed": "No se ha podido guardar. Comprueba la conexión y vuelve a intentarlo.",
-  "editor.signedOut": "Tu sesión ha caducado. Abre el panel en otra pestaña, vuelve a entrar y guarda de nuevo."
+  "editor.signedOut": "Tu sesión ha caducado. Abre el panel en otra pestaña, vuelve a entrar y guarda de nuevo.",
+  "editor.keepPhoto": "Volver sin cambiarla",
+  "editor.remove": "Quitar",
+  "editor.editTitle": "Editar billete",
+  "editor.view": "Ver en la web",
+  "editor.save": "Guardar cambios",
+  "editor.unpublish": "Pasar a borrador",
+  "editor.delete": "Borrar billete",
+  "editor.deleteTitle": "¿Borrar este billete?",
+  "editor.deleteText": "{value}, {country}. También se borrarán sus fotos. No se puede deshacer.",
+  "editor.deleteConfirm": "Sí, borrar",
+  "editor.cancel": "Cancelar"
 }

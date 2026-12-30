@@ -65,51 +65,136 @@ async function storePhoto({ cropped, original }: PhotoPair, stored: string[]): P
   return publicKey;
 }
 
-export async function createBanknote(
+const photoKeys = (row: { front_photo_key: string | null; back_photo_key: string | null }) =>
+  [row.front_photo_key, row.back_photo_key].filter((key) => key !== null);
+
+// Deletes the crops and their originals. Only uploaded photos, never the local samples.
+// A failure here only leaves an unused file, so it does not spoil the operation.
+async function deletePhotos(publicKeys: string[]) {
+  const keys = publicKeys
+    .filter((key) => key.startsWith("public/banknotes/"))
+    .flatMap((key) => {
+      const original = key.replace(/^public/, "private").replace(/\.\w+$/, "");
+      return [key, ...Object.keys(CONTENT_TYPES).map((extension) => `${original}.${extension}`)];
+    });
+  if (keys.length === 0) return;
+  await env.PHOTOS.delete(keys).catch(() => console.error("Could not delete unused photos"));
+}
+
+// Stores the new photos and then runs the database work, or leaves no photos behind
+async function withPhotos<T>(
+  front: PhotoPair | null,
+  back: PhotoPair | null,
+  save: (frontKey: string | null, backKey: string | null) => Promise<T>,
+): Promise<T> {
+  const stored: string[] = [];
+  try {
+    const frontKey = front && (await storePhoto(front, stored));
+    const backKey = back && (await storePhoto(back, stored));
+    return await save(frontKey, backKey);
+  } catch (error) {
+    if (stored.length > 0) await env.PHOTOS.delete(stored).catch(() => {});
+    throw error;
+  }
+}
+
+// A friend is reused when the name matches, whatever the capitals
+const FRIEND_ID = "(SELECT id FROM friends WHERE name = ?5 COLLATE NOCASE)";
+const addFriend = (name: string | null) =>
+  env.DB.prepare(
+    `INSERT INTO friends (name) SELECT ?1
+     WHERE ?1 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM friends WHERE name = ?1 COLLATE NOCASE)`,
+  ).bind(name);
+const fields = (input: BanknoteInput) => [
+  input.currencyCode,
+  input.countryCode,
+  input.denomination,
+  input.year,
+  input.friendName,
+];
+
+export function createBanknote(
   input: BanknoteInput,
   front: PhotoPair,
   back: PhotoPair | null,
 ): Promise<number> {
-  const stored: string[] = [];
-  try {
-    const frontKey = await storePhoto(front, stored);
-    const backKey = back && (await storePhoto(back, stored));
-
-    const { friendName, description } = input;
-    // A friend is reused when the name matches, whatever the capitals
+  return withPhotos(front, back, async (frontKey, backKey) => {
     const statements = [
-      env.DB.prepare(
-        `INSERT INTO friends (name) SELECT ?1
-         WHERE ?1 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM friends WHERE name = ?1 COLLATE NOCASE)`,
-      ).bind(friendName),
+      addFriend(input.friendName),
       env.DB.prepare(
         `INSERT INTO banknotes (currency_code, country_code, denomination, year, friend_id,
                                 front_photo_key, back_photo_key, status)
-         VALUES (?1, ?2, ?3, ?4, (SELECT id FROM friends WHERE name = ?5 COLLATE NOCASE), ?6, ?7, ?8)`,
-      ).bind(
-        input.currencyCode,
-        input.countryCode,
-        input.denomination,
-        input.year,
-        friendName,
-        frontKey,
-        backKey,
-        input.status,
-      ),
+         VALUES (?1, ?2, ?3, ?4, ${FRIEND_ID}, ?6, ?7, ?8)`,
+      ).bind(...fields(input), frontKey, backKey, input.status),
     ];
-    if (description) {
+    if (input.description) {
       statements.push(
         env.DB.prepare(
           `INSERT INTO banknote_translations (banknote_id, locale, description)
            VALUES (last_insert_rowid(), ?, ?)`,
-        ).bind(locale, description),
+        ).bind(locale, input.description),
       );
     }
     const results = await env.DB.batch(statements); // one transaction
     return results[1].meta.last_row_id;
-  } catch (error) {
-    // Leave no orphan photos behind
-    if (stored.length > 0) await env.PHOTOS.delete(stored).catch(() => {});
-    throw error;
-  }
+  });
+}
+
+export interface BanknoteChanges {
+  input: BanknoteInput;
+  front: PhotoPair | null;
+  back: PhotoPair | null;
+  removeBack: boolean;
+}
+
+const selectPhotos = (id: number) =>
+  env.DB.prepare("SELECT front_photo_key, back_photo_key FROM banknotes WHERE id = ?").bind(id);
+type PhotoRow = Parameters<typeof photoKeys>[0];
+
+export async function updateBanknote(
+  id: number,
+  { input, front, back, removeBack }: BanknoteChanges,
+): Promise<void> {
+  const replaced = await withPhotos(front, back, async (frontKey, backKey) => {
+    const statements = [
+      selectPhotos(id),
+      addFriend(input.friendName),
+      env.DB.prepare(
+        `UPDATE banknotes
+         SET currency_code = ?1, country_code = ?2, denomination = ?3, year = ?4,
+             friend_id = ${FRIEND_ID}, front_photo_key = coalesce(?6, front_photo_key),
+             back_photo_key = CASE WHEN ?8 THEN ?7 ELSE coalesce(?7, back_photo_key) END,
+             status = ?9
+         WHERE id = ?10`,
+      ).bind(...fields(input), frontKey, backKey, removeBack ? 1 : 0, input.status, id),
+      env.DB.prepare("DELETE FROM banknote_translations WHERE banknote_id = ? AND locale = ?").bind(
+        id,
+        locale,
+      ),
+    ];
+    if (input.description) {
+      statements.push(
+        env.DB.prepare(
+          "INSERT INTO banknote_translations (banknote_id, locale, description) VALUES (?, ?, ?)",
+        ).bind(id, locale, input.description),
+      );
+    }
+    statements.push(selectPhotos(id));
+    const results = await env.DB.batch(statements); // one transaction
+    const [before, after] = [results[0], results[results.length - 1]].map((result) =>
+      (result.results as unknown as PhotoRow[]).flatMap(photoKeys),
+    );
+    if (results[2].meta.changes === 0) throw new Error("The banknote no longer exists");
+    return before.filter((key) => !after.includes(key));
+  });
+  await deletePhotos(replaced);
+}
+
+export async function deleteBanknote(id: number): Promise<void> {
+  const [photos] = await env.DB.batch([
+    selectPhotos(id),
+    env.DB.prepare("DELETE FROM banknote_translations WHERE banknote_id = ?").bind(id),
+    env.DB.prepare("DELETE FROM banknotes WHERE id = ?").bind(id),
+  ]);
+  await deletePhotos((photos.results as unknown as PhotoRow[]).flatMap(photoKeys));
 }

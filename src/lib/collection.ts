@@ -214,6 +214,15 @@ export async function getFriends() {
 export const groupUrl = ({ code, banknotes }: CurrencyGroup) =>
   banknotes.length === 1 ? `/banknotes/${banknotes[0].id}` : `/currencies/${code}`;
 
+// Admin only: drafts included
+export async function getAnyBanknote(id: string): Promise<Banknote | undefined> {
+  if (!/^\d{1,9}$/.test(id)) return undefined;
+  const row = await env.DB.prepare(`${BANKNOTES} WHERE b.id = ?2`)
+    .bind(locale, Number(id))
+    .first<Row>();
+  return row ? toBanknote(row) : undefined;
+}
+
 // Admin only: drafts included, the newest first
 export async function getAllBanknotes(): Promise<Banknote[]> {
   const { results } = await env.DB.prepare(`${BANKNOTES} ORDER BY b.id DESC`)
