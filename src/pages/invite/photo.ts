@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { isTrustedOrigin } from "../../lib/access";
-import { findInvited, readToken, submitPhoto } from "../../lib/invites";
+import { submitPhoto } from "../../lib/friend-photos";
+import { findInvited, readToken } from "../../lib/invites";
 import { readPhotoUpload } from "../../lib/photo-upload";
 
 // The only place where somebody without an account can send something. It needs the
@@ -21,5 +22,10 @@ export const PUT: APIRoute = async ({ request, url }) => {
   if (!token || !(await findInvited(token))) return reply(404);
   const photo = await readPhotoUpload(request);
   if (typeof photo === "number") return reply(photo);
-  return reply((await submitPhoto(token, photo)) ? 204 : 404);
+  const drawing = await submitPhoto(token, photo);
+  if (drawing === false) return reply(404);
+  if (drawing === null) return reply(204);
+  // The link no longer works, so this is the only chance to see the drawing
+  const type = drawing.extension === "webp" ? "image/webp" : "image/jpeg";
+  return new Response(drawing.bytes, { headers: { ...HEADERS, "Content-Type": type } });
 };

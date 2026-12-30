@@ -24,6 +24,7 @@ const TILTS = [-4, 3, -2, 4, -3];
               <PassportPhoto
                 src={`/photos/${friend.photoKey}`}
                 alt={t("friends.photoAlt", { name: friend.name })}
+                isDrawing={friend.isDrawing}
               />
             </div>
           )}

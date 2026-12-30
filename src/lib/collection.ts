@@ -199,18 +199,20 @@ export async function getCurrencies() {
 export async function getFriends() {
   const [{ groups, rateDate }, photos] = await Promise.all([
     getCollection(),
-    env.DB.prepare("SELECT id, photo_key FROM friends WHERE photo_key IS NOT NULL").all<{
+    env.DB.prepare("SELECT id, photo_key, shows_original FROM friends WHERE photo_key IS NOT NULL").all<{
       id: number;
       photo_key: string;
+      shows_original: number;
     }>(),
   ]);
-  const photoKeys = new Map(photos.results.map((row) => [row.id, row.photo_key]));
-  const friends = new Map<number, Friend & { photoKey?: string; banknotes: Banknote[] }>();
+  const photoRows = new Map(photos.results.map((row) => [row.id, row]));
+  const friends = new Map<number, Friend & { photoKey?: string; isDrawing: boolean; banknotes: Banknote[] }>();
   for (const note of groups.flatMap((group) => group.banknotes)) {
     if (!note.friend) continue;
     const friend = friends.get(note.friend.id) ?? {
       ...note.friend,
-      photoKey: photoKeys.get(note.friend.id),
+      photoKey: photoRows.get(note.friend.id)?.photo_key,
+      isDrawing: photoRows.get(note.friend.id)?.shows_original === 0,
       banknotes: [],
     };
     friend.banknotes.push(note);

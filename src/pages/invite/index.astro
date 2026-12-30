@@ -33,6 +33,7 @@ Astro.response.headers.set("X-Robots-Tag", "noindex");
     </div>
     <div data-state="done" role="status" hidden>
       <h1>{t("invite.doneTitle")}</h1>
+      <img data-drawing alt={t("invite.drawingAlt")} hidden />
       <p>{t("invite.done")}</p>
       <p><a href="/">{t("invite.visit")}</a></p>
     </div>
@@ -68,7 +69,13 @@ Astro.response.headers.set("X-Robots-Tag", "noindex");
     }
   }
 
-  editor.addEventListener("saved", () => {
+  editor.addEventListener("saved", (event) => {
+    const drawing = (event as CustomEvent<Blob | null>).detail;
+    if (drawing) {
+      const image = document.querySelector<HTMLImageElement>("[data-drawing]")!;
+      image.src = URL.createObjectURL(drawing);
+      image.hidden = false;
+    }
     history.replaceState(null, "", location.pathname);
     show("done");
   });
@@ -88,6 +95,16 @@ Astro.response.headers.set("X-Robots-Tag", "noindex");
   h1 {
     margin-bottom: 10px;
     font-size: clamp(36px, 5vw, 56px);
+  }
+  [data-drawing] {
+    display: block;
+    width: min(270px, 74vw);
+    margin: 18px auto 24px;
+    border: 9px solid #f1e7cf;
+    filter: grayscale(1) sepia(0.6) contrast(1.05) drop-shadow(4px 9px 9px rgb(40 20 5 / 0.42));
+  }
+  [data-drawing][hidden] {
+    display: none;
   }
   .privacy {
     margin-top: 22px;

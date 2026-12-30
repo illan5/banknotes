@@ -58,10 +58,8 @@ function cleanJpeg(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
   return null;
 }
 
-// Trusts the content of the file, never its name or declared type
-export async function readImage(file: File): Promise<ValidImage | null> {
-  if (file.size < 100 || file.size > MAX_PHOTO_BYTES) return null;
-  const bytes = new Uint8Array(await file.arrayBuffer());
+// Trusts the content, never a name or a declared type
+export function cleanImage(bytes: Uint8Array): ValidImage | null {
   if (ascii(bytes, 0, 4) === "RIFF" && ascii(bytes, 8, 4) === "WEBP") {
     const clean = cleanWebp(bytes);
     return clean && { bytes: clean, extension: "webp" };
@@ -71,4 +69,9 @@ export async function readImage(file: File): Promise<ValidImage | null> {
     return clean && { bytes: clean, extension: "jpg" };
   }
   return null;
+}
+
+export async function readImage(file: File): Promise<ValidImage | null> {
+  if (file.size < 100 || file.size > MAX_PHOTO_BYTES) return null;
+  return cleanImage(new Uint8Array(await file.arrayBuffer()));
 }

@@ -130,17 +130,20 @@ class PortraitEditor extends HTMLElement {
     this.notify();
     const buttons = this.querySelectorAll<HTMLButtonElement>("button");
     buttons.forEach((button) => (button.disabled = true));
+    this.find("[data-working]").hidden = method !== "PUT";
     try {
       const response = await adminRequest(this.dataset.url!, method, body, this.dataset.token);
       if (!response) return this.notify(this.messages.signedOut);
       if (response.status === 404) return this.notify(this.messages.expired);
       if (!response.ok) return this.notify(this.messages.failed);
+      const drawing = response.status === 200 ? await response.blob() : null;
       this.photo = undefined;
-      this.dispatchEvent(new Event("saved"));
+      this.dispatchEvent(new CustomEvent<Blob | null>("saved", { detail: drawing }));
     } catch {
       this.notify(this.messages.failed);
     } finally {
       buttons.forEach((button) => (button.disabled = false));
+      this.find("[data-working]").hidden = true;
     }
   }
 }

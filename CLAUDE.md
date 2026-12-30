@@ -19,7 +19,7 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - UI text in Spanish for now, never hardcoded: `src/i18n/es.json`.
 - Spanish has no URL prefix; future languages use one (`/en/...`).
 - Names: Worker `banknotes`, D1 `banknotes-db`, R2 `banknotes-photos`.
-  Bindings `DB`, `PHOTOS`, `ANTHROPIC_API_KEY`.
+  Bindings `DB`, `PHOTOS`, `AI`, `ANTHROPIC_API_KEY`.
 - Routes: `/`, `/banknotes/[id]`, `/currencies`, `/currencies/[code]`, `/friends`, `/about`, `/invite`, `/admin`,
   `/admin/api/*`, `/photos/[...key]`.
 
@@ -27,8 +27,11 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - `currencies`: code, is_active
 - `currency_translations`: currency_code, locale, name, countries
 - `currency_countries`: currency_code, country_code, position
-- `friends`: id, name (who brought each banknote; names are public), photo_key,
-  pending_photo_key (private until an admin approves it), invite_hash, invite_expires_at
+- `friends`: id, name (who brought each banknote; names are public), photo_key (the
+  public copy), original_key and drawing_key (private), shows_original, pending_photo_key and
+  pending_drawing_key (private until an admin approves them), invite_hash, invite_expires_at.
+  Every uploaded portrait becomes an engraving (Workers AI, `src/lib/drawing.ts`). Only an admin
+  can publish the original instead, and the upload page must keep saying so
 - `banknotes`: id, currency_code, country_code, denomination, year, friend_id,
   front_photo_key, back_photo_key, status (draft | published), created_at.
   `year` is when that design was put into circulation in its country, never a year printed

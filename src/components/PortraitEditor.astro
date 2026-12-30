@@ -7,12 +7,13 @@ import PassportPhoto from "./PassportPhoto.astro";
 interface Props {
   src: string;
   alt: string;
+  isDrawing?: boolean;
   url: string;
   intro: string;
   saveLabel: string;
   removeLabel?: string;
 }
-const { src, alt, url, intro, saveLabel, removeLabel } = Astro.props;
+const { src, alt, isDrawing, url, intro, saveLabel, removeLabel } = Astro.props;
 const messages = {
   badPhoto: t("editor.badPhoto"),
   failed: t("editor.failed"),
@@ -25,12 +26,13 @@ const messages = {
   <p data-intro>{intro}</p>
   <p data-help hidden>{t("portrait.help")}</p>
   <p class="notice" role="alert" hidden></p>
-  <div class="frame"><PassportPhoto {src} {alt} /></div>
+  <div class="frame"><PassportPhoto {src} {alt} {isDrawing} /></div>
   <label hidden data-zoom>
     {t("portrait.zoom")}
     <input type="range" min="1" max="4" step="0.01" value="1" />
   </label>
   <input type="file" accept="image/*" hidden />
+  <p role="status" data-working hidden>{t("portrait.working")}</p>
   <div class="actions">
     <button type="button" class="button" data-save hidden>{saveLabel}</button>
     <button type="button" class="button" data-choose>{t("portrait.choose")}</button>

@@ -1,31 +1,80 @@
 ---
 import lola from "../../assets/lola.svg?url";
+import PassportPhoto from "../../components/PassportPhoto.astro";
 import PortraitEditor from "../../components/PortraitEditor.astro";
 import { t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { getPortraitUrl } from "../../lib/portrait";
+import { getPortrait, getPortraitChoices } from "../../lib/portrait";
 
-const photo = await getPortraitUrl();
+const [photo, choices] = await Promise.all([getPortrait(), getPortraitChoices()]);
+const hasDrawing = choices.some(({ kind }) => kind === "drawing");
+const names = { drawing: t("adminFriends.drawing"), original: t("adminFriends.original") };
+const publish = { drawing: t("adminFriends.approve"), original: t("adminFriends.approveOriginal") };
 ---
 
 <AdminLayout title={t("portrait.title")}>
   <div class="page">
     <h1>{t("portrait.title")}</h1>
+    {
+      choices.length > 0 && (
+        <section data-failed={t("portrait.notDrawn")} data-error={t("editor.failed")}>
+          <h2>{t("portrait.choices")}</h2>
+          <div class="choices">
+            {choices.map(({ kind, version, isPublic }) => (
+              <figure>
+                <PassportPhoto
+                  src={`/admin/api/portrait?kind=${kind}&v=${version}`}
+                  alt={names[kind]}
+                  isDrawing={kind === "drawing"}
+                />
+                <figcaption>{names[kind]}</figcaption>
+                {isPublic ? (
+                  <strong>{t("portrait.isPublic")}</strong>
+                ) : (
+                  <button type="button" class="link" data-action={kind}>{publish[kind]}</button>
+                )}
+              </figure>
+            ))}
+          </div>
+          <button type="button" class="link" data-action="redraw">
+            {t(hasDrawing ? "portrait.redraw" : "adminFriends.draw")}
+          </button>
+          <p role="status" data-working={t("portrait.working")} />
+        </section>
+      )
+    }
     <PortraitEditor
-      src={photo ?? lola}
+      src={photo?.url ?? lola}
       alt={t(photo ? "portrait.alt" : "about.photoAlt")}
+      isDrawing={photo?.isDrawing}
       url="/admin/api/portrait"
       intro={t("portrait.intro")}
       saveLabel={t("portrait.save")}
-      removeLabel={photo ? t("portrait.remove") : undefined}
+      removeLabel={photo || choices.length > 0 ? t("portrait.remove") : undefined}
     />
   </div>
 </AdminLayout>
 
 <script>
-  document
-    .querySelector("portrait-editor")!
-    .addEventListener("saved", () => location.assign("/about"));
+  import { adminRequest } from "../../scripts/admin-request";
+
+  document.querySelector("portrait-editor")!.addEventListener("saved", () => location.reload());
+
+  const section = document.querySelector("section");
+  const buttons = section?.querySelectorAll<HTMLButtonElement>("[data-action]") ?? [];
+  for (const button of buttons) {
+    button.addEventListener("click", async () => {
+      const status = section!.querySelector<HTMLElement>("[role=status]")!;
+      const isDrawing = button.dataset.action === "redraw";
+      buttons.forEach((other) => (other.disabled = true));
+      status.textContent = isDrawing ? status.dataset.working! : "";
+      const url = `/admin/api/portrait?action=${button.dataset.action}`;
+      const response = await adminRequest(url, "POST").catch(() => null);
+      if (response?.ok) return location.reload();
+      status.textContent = isDrawing && response ? section!.dataset.failed! : section!.dataset.error!;
+      buttons.forEach((other) => (other.disabled = false));
+    });
+  }
 </script>
 
 <style>
@@ -37,5 +86,41 @@ const photo = await getPortraitUrl();
   h1 {
     margin-bottom: 8px;
     font-size: clamp(36px, 5vw, 56px);
+  }
+  h2 {
+    margin: 18px 0 14px;
+    font-size: 26px;
+  }
+  section {
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  figure {
+    margin: 0;
+    text-align: center;
+    filter: drop-shadow(3px 7px 7px rgb(40 20 5 / 0.42));
+  }
+  figcaption {
+    margin: 8px 0 4px;
+  }
+  strong {
+    line-height: 40px;
+  }
+  .link {
+    min-height: 40px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
   }
 </style>

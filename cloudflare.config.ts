@@ -18,6 +18,8 @@ export default defineConfig({
       ACCESS_TEAM_DOMAIN: bindings.text("noisy-bush-fbf3.cloudflareaccess.com"),
       ACCESS_AUD: bindings.text("5f0273f99c5fa562b054dcdd970d4cf7de6e3333797c672018f48900ddeb4379"),
       PHOTOS: bindings.r2({ name: "banknotes-photos" }),
+      // Portrait drawings. It has no local version: `npm run dev` calls the real service.
+      AI: bindings.ai({ dev: { remote: true } }),
       // The value is set with `cf workers secrets update`, and in .dev.vars for local use
       ANTHROPIC_API_KEY: bindings.secret(),
     },

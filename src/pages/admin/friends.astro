@@ -7,11 +7,13 @@ import { formatDate } from "../../lib/format";
 import { deleteFriend, getAllFriends, renameFriend } from "../../lib/friends";
 import {
   approvePhoto,
-  createInvite,
+  changePublished,
+  redrawPending,
+  redrawPublished,
   rejectPhoto,
   removePhoto,
-  revokeInvite,
-} from "../../lib/invites";
+} from "../../lib/friend-photos";
+import { createInvite, revokeInvite } from "../../lib/invites";
 
 let error: string | undefined;
 let failedId: number | undefined;
@@ -46,7 +48,22 @@ if (Astro.request.method === "POST") {
       await revokeInvite(id);
       break;
     case "approve":
-      if (!(await approvePhoto(id, photo))) error = t("adminFriends.changed");
+    case "approve-original":
+      if (!(await approvePhoto(id, photo, form.get("action") === "approve-original"))) {
+        error = t("adminFriends.changed");
+      }
+      break;
+    case "redraw-pending":
+      if (!(await redrawPending(id, photo))) error = t("portrait.notDrawn");
+      break;
+    case "show-original":
+      if (!(await changePublished(id, true))) error = t("adminFriends.changed");
+      break;
+    case "show-drawing":
+      if (!(await changePublished(id, false))) error = t("adminFriends.changed");
+      break;
+    case "redraw":
+      if (!(await redrawPublished(id))) error = t("portrait.notDrawn");
       break;
     case "reject":
       if (!(await rejectPhoto(id, photo))) error = t("adminFriends.changed");
@@ -73,7 +90,7 @@ const friends = await getAllFriends();
     {friends.length === 0 && <p>{t("friends.empty")}</p>}
     <ul>
       {
-        friends.map(({ id, name, banknotes, photoKey, pendingPhotoKey, inviteExpiresAt }) => (
+        friends.map(({ id, name, banknotes, photoKey, showsOriginal, hasDrawing, pendingPhotoKey, pendingDrawingKey, inviteExpiresAt }) => (
           <li id={`friend-${id}`}>
             <form method="post" class="rename">
               <input type="hidden" name="id" value={id} />
@@ -103,16 +120,37 @@ const friends = await getAllFriends();
               <form method="post" class="review">
                 <input type="hidden" name="id" value={id} />
                 <input type="hidden" name="photo" value={pendingPhotoKey} />
-                <div class="portrait">
-                  <PassportPhoto
-                    src={`/admin/api/friend-photos/${id}?${pendingPhotoKey.slice(-12)}`}
-                    alt={t("friends.photoAlt", { name })}
-                  />
-                </div>
-                <div>
-                  <strong>{t("adminFriends.review")}</strong>
-                  <button class="button" name="action" value="approve">{t("adminFriends.approve")}</button>
-                  <button class="delete" name="action" value="reject">{t("adminFriends.reject")}</button>
+                <strong>{t("adminFriends.review")}</strong>
+                {pendingDrawingKey && (
+                  <figure>
+                    <div class="portrait">
+                      <PassportPhoto
+                        src={`/admin/api/friend-photos/${id}?kind=drawing&v=${pendingDrawingKey.slice(-12)}`}
+                        alt={t("friends.photoAlt", { name })}
+                        isDrawing
+                      />
+                    </div>
+                    <figcaption>{t("adminFriends.drawing")}</figcaption>
+                  </figure>
+                )}
+                <figure>
+                  <div class="portrait">
+                    <PassportPhoto
+                      src={`/admin/api/friend-photos/${id}?kind=original&v=${pendingPhotoKey.slice(-12)}`}
+                      alt={t("friends.photoAlt", { name })}
+                    />
+                  </div>
+                  <figcaption>{t("adminFriends.original")}</figcaption>
+                </figure>
+                <div class="choices">
+                  {pendingDrawingKey && (
+                    <button class="button" name="action" value="approve">{t("adminFriends.approve")}</button>
+                  )}
+                  <button class="link" name="action" value="redraw-pending">
+                    {t(pendingDrawingKey ? "portrait.redraw" : "adminFriends.draw")}
+                  </button>
+                  <button class="link" name="action" value="approve-original">{t("adminFriends.approveOriginal")}</button>
+                  <button class="link reject" name="action" value="reject">{t("adminFriends.reject")}</button>
                 </div>
               </form>
             )}
@@ -132,7 +170,7 @@ const friends = await getAllFriends();
               <input type="hidden" name="id" value={id} />
               {photoKey && (
                 <div class="portrait small">
-                  <PassportPhoto src={`/photos/${photoKey}`} alt={t("friends.photoAlt", { name })} />
+                  <PassportPhoto src={`/photos/${photoKey}`} alt={t("friends.photoAlt", { name })} isDrawing={!showsOriginal} />
                 </div>
               )}
               {inviteExpiresAt ? (
@@ -149,6 +187,17 @@ const friends = await getAllFriends();
                 </>
               ) : (
                 <button class="link" name="action" value="invite">{t("adminFriends.invite")}</button>
+              )}
+              {photoKey && !showsOriginal && (
+                <button class="link" name="action" value="show-original">{t("portrait.showOriginal")}</button>
+              )}
+              {photoKey && showsOriginal === 1 && hasDrawing === 1 && (
+                <button class="link" name="action" value="show-drawing">{t("portrait.showDrawing")}</button>
+              )}
+              {photoKey && !pendingPhotoKey && (
+                <button class="link" name="action" value="redraw">
+                  {t(hasDrawing ? "portrait.redraw" : "adminFriends.draw")}
+                </button>
               )}
               {photoKey && (
                 <button class="link" name="action" value="remove-photo">{t("adminFriends.removePhoto")}</button>
@@ -235,12 +284,27 @@ const friends = await getAllFriends();
     align-items: center;
   }
   .review {
-    flex-wrap: nowrap;
     margin: 12px 0;
   }
-  .review strong {
-    display: block;
-    margin-bottom: 10px;
+  .review strong,
+  .choices {
+    flex-basis: 100%;
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    align-items: center;
+  }
+  .reject {
+    color: var(--red);
+  }
+  figure {
+    margin: 0;
+    text-align: center;
+  }
+  figcaption {
+    margin-top: 6px;
   }
   .portrait {
     flex: none;
@@ -266,6 +330,9 @@ const friends = await getAllFriends();
   .invite p {
     margin: 0;
     line-height: 1.5;
+  }
+  .link:disabled {
+    opacity: 0.6;
   }
   .link {
     min-height: 40px;
