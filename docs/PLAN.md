@@ -1,6 +1,6 @@
 # Plan
 
-Estado: fases 0 y 1 hechas, web en billetesdelola.com, repo público en github.com/illan5/banknotes. Siguiente: fase 2.
+Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.com/illan5/banknotes. Siguiente: fase 4.
 
 **(Tú)** = lo haces a mano en una web. **(Claude)** = se lo pides a Claude en VS Code.
 
@@ -29,23 +29,29 @@ Estado: fases 0 y 1 hechas, web en billetesdelola.com, repo público en github.c
 - [x] (Tú) En "Sobre Lola", cambiar el texto inventado por la historia real antes de publicar
 - [x] (Claude) Tabla de divisas con banderas y mapa del mundo
 - [x] (Claude) Cambio a euros diario (03:17 UTC), con enlace a ExchangeRate-API
-- [ ] Migraciones: primero `npx cf d1 migrations apply ID --local`; en producción, sin `--local`
-- [ ] `npm run deploy` y, al día siguiente, comprobar que hay cambio a euros en producción
+- [x] Migraciones: primero `npx cf d1 migrations apply ID --local`; en producción, sin `--local`
+- [x] `npm run deploy` de la fase 2
+- [x] (Tú) Abrir Workers en el panel para crear el subdominio `workers.dev` de la cuenta (el cron lo exige; la web sigue sin usarlo)
+- [x] `npx cf workers triggers deploy` para activar el cron
+- [ ] Al día siguiente, comprobar el cambio a euros en producción
 
 ## Fase 3: cerrar el admin (antes de programarlo)
-- [ ] (Tú) Cloudflare Zero Trust, plan gratuito, con One-time PIN
-- [ ] (Tú) Aplicación self-hosted: hostname del dominio y ruta `admin`
-- [ ] (Tú) Política Allow solo con tu email; sesión de una semana
-- [ ] (Tú) Apuntar el AUD tag y el dominio de equipo (`xxx.cloudflareaccess.com`)
-- [ ] En incógnito, `/admin` y `/admin/api/test` piden código
+- [x] (Tú) Cloudflare Zero Trust, plan gratuito (equipo `noisy-bush-fbf3`)
+- [x] (Tú) Añadir One-time PIN como método de acceso (ya no viene activado)
+- [x] (Tú) Grupo de Access "Banknotes admins" con los correos de los dos admins; para añadir otro basta con sumar su correo
+- [x] (Tú) Aplicación self-hosted: hostname del dominio y ruta `admin`
+- [x] (Tú) Política Allow solo para el grupo "Banknotes admins"
+- [x] Ajustes de la aplicación: sesión de una semana, solo One-time PIN y cookie HttpOnly
+- [x] AUD `5f0273f99c5fa562b054dcdd970d4cf7de6e3333797c672018f48900ddeb4379` y equipo `noisy-bush-fbf3.cloudflareaccess.com` (no son secretos)
+- [x] (Tú) En incógnito, entran los dos admins y no entra un correo de fuera del grupo (ya comprobado: sin sesión, `/admin` y `/admin/api/test` piden código)
 
 ## Fase 4: añadir billetes desde el móvil
-- [ ] (Claude) Middleware que valida el token de Access
-- [ ] (Claude) Foto de anverso y reverso, cuatro esquinas, recorte y subida
-- [ ] (Claude) Editar, borrar y borradores
-- [ ] (Claude) Cambiar la foto de Lola (ahora es un dibujo, `src/assets/lola.svg`)
-- [ ] (Claude) Enlace personal, único y con caducidad, para que cada amigo suba su foto; se aprueba antes de publicarla
-- [ ] Subir un billete real desde el móvil
+- [ ] (Claude) 4.1 Acceso: middleware que valida el token de Access, control de `Origin` y portada del panel
+- [ ] (Claude) 4.2 Añadir: foto de anverso y reverso, cuatro esquinas, recorte, datos, amigo y borrador
+- [ ] (Claude) 4.3 Gestionar: editar, publicar, volver a borrador y borrar
+- [ ] (Claude) 4.4 Amigos y foto de Lola (ahora es un dibujo, `src/assets/lola.svg`)
+- [ ] 4.5 Desplegar y subir un billete real desde el móvil
+- [ ] (Claude) 4.6 Enlace personal, único y con caducidad, para que cada amigo suba su foto; se aprueba antes de publicarla
 
 ## Fase 5: autocompletar con IA
 - [ ] (Tú) API key en platform.claude.com con poco saldo, límite mensual y sin recarga automática
@@ -55,10 +61,10 @@ Estado: fases 0 y 1 hechas, web en billetesdelola.com, repo público en github.c
 - [ ] Tras otro despliegue, comprobar que el secreto sigue funcionando
 
 ## Fase 6: revisión final de seguridad (el repo ya es público)
+- [ ] (Tú) Consultar con el asesor legal las normas de reproducción de billetes (no bloquea el resto)
 - [ ] `/admin` cerrado en incógnito; sin URLs `workers.dev` ni de preview
 - [ ] Una foto de `private/` no se puede abrir
 - [ ] `git log -p | grep "sk-ant"` no devuelve nada
 - [ ] Las fotos publicadas no llevan GPS
-- [ ] Normas de reproducción de billetes revisadas (el euro tiene reglas del BCE)
 - [x] Escaneo de secretos y push protection activos en GitHub
 - [ ] Copia de seguridad de D1 y de las fotos
