@@ -17,6 +17,7 @@ export interface Banknote {
   backPhotoKey: string | null;
   description: string | null;
   isDraft: boolean;
+  createdAt: string | null; // when it was added to the collection
   euros: number | null;
 }
 
@@ -40,6 +41,7 @@ interface Row {
   back_photo_key: string | null;
   description: string | null;
   status: "draft" | "published";
+  created_at: string | null;
   is_active: number;
   name: string | null;
   units_per_eur: number | null;
@@ -47,7 +49,7 @@ interface Row {
 
 const BANKNOTES = `
   SELECT b.id, b.currency_code, b.country_code, b.denomination, b.year, b.friend_id,
-         f.name AS friend_name, b.front_photo_key, b.back_photo_key, bt.description, b.status, c.is_active, ct.name, r.units_per_eur
+         f.name AS friend_name, b.front_photo_key, b.back_photo_key, bt.description, b.status, b.created_at, c.is_active, ct.name, r.units_per_eur
   FROM banknotes b
   JOIN currencies c ON c.code = b.currency_code
   LEFT JOIN friends f ON f.id = b.friend_id
@@ -80,6 +82,7 @@ const toBanknote = (row: Row): Banknote => ({
   backPhotoKey: row.back_photo_key,
   description: row.description,
   isDraft: row.status !== "published",
+  createdAt: row.created_at,
   euros: row.units_per_eur ? roundCents(row.denomination / row.units_per_eur) : null,
 });
 

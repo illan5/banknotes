@@ -54,10 +54,11 @@ Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.c
 - [x] (Claude) 4.6 Enlace personal, único y con caducidad, para que cada amigo suba su foto; se aprueba antes de publicarla
 
 ## Fase 5: autocompletar con IA
-- [ ] (Tú) API key en platform.claude.com con poco saldo, límite mensual y sin recarga automática
-- [ ] (Tú) `npx cf workers secrets update ANTHROPIC_API_KEY --worker banknotes`
-- [ ] (Tú) La misma clave en `.dev.vars` para local. Nunca pegarla en el chat
-- [ ] (Claude) `/admin/api/analyze`; si falla, el formulario se rellena a mano
+- [x] (Tú) API key en platform.claude.com con poco saldo, límite mensual y sin recarga automática
+- [x] (Tú) `npx cf workers secrets update ANTHROPIC_API_KEY --worker banknotes`
+- [x] (Tú) La misma clave en `.dev.vars` para local. Nunca pegarla en el chat
+- [x] (Claude) `/admin/api/analyze` y botón "Rellenar con IA": reconoce el billete, busca en internet y cita las fuentes; si falla, el formulario se rellena a mano
+- [x] (Claude) Fecha de registro de cada billete (`created_at`); `year` es el año del diseño
 - [ ] Tras otro despliegue, comprobar que el secreto sigue funcionando
 
 ## Fase 6: revisión final de seguridad (el repo ya es público)

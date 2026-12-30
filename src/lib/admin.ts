@@ -32,7 +32,9 @@ export async function getFormOptions(): Promise<FormOptions> {
   };
 }
 
-export async function findUnknownCodes(input: BanknoteInput): Promise<("country" | "currency")[]> {
+export async function findUnknownCodes(
+  input: Pick<BanknoteInput, "countryCode" | "currencyCode">,
+): Promise<("country" | "currency")[]> {
   const row = await env.DB.prepare(
     `SELECT EXISTS (SELECT 1 FROM currency_countries WHERE country_code = ?) AS country,
             EXISTS (SELECT 1 FROM currencies WHERE code = ?) AS currency`,
@@ -123,9 +125,9 @@ export function createBanknote(
       addFriend(input.friendName),
       env.DB.prepare(
         `INSERT INTO banknotes (currency_code, country_code, denomination, year, friend_id,
-                                front_photo_key, back_photo_key, status)
-         VALUES (?1, ?2, ?3, ?4, ${FRIEND_ID}, ?6, ?7, ?8)`,
-      ).bind(...fields(input), frontKey, backKey, input.status),
+                                front_photo_key, back_photo_key, status, created_at)
+         VALUES (?1, ?2, ?3, ?4, ${FRIEND_ID}, ?6, ?7, ?8, ?9)`,
+      ).bind(...fields(input), frontKey, backKey, input.status, new Date().toISOString()),
     ];
     if (input.description) {
       statements.push(

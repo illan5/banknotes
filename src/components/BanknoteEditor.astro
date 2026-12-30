@@ -3,7 +3,7 @@ import { t } from "../i18n";
 import { getFormOptions } from "../lib/admin";
 import { MAX_DESCRIPTION, MAX_FRIEND_NAME, MIN_YEAR } from "../lib/banknote-input";
 import type { Banknote } from "../lib/collection";
-import { formatCountry, formatDenomination } from "../lib/format";
+import { formatCountry, formatDateTime, formatDenomination } from "../lib/format";
 
 // Without a banknote, the editor adds a new one
 interface Props {
@@ -46,6 +46,11 @@ const messages = {
   change: t("editor.change"),
   skipBack: t("editor.skipBack"),
   keepPhoto: t("editor.keepPhoto"),
+  suggesting: t("editor.suggesting"),
+  suggested: t("editor.suggested"),
+  suggestedNothing: t("editor.suggestedNothing"),
+  suggestFailed: t("editor.suggestFailed"),
+  noEmptyFields: t("editor.noEmptyFields"),
 };
 ---
 
@@ -87,6 +92,7 @@ const messages = {
 
   <section data-step="details" hidden={!note}>
     <h1 tabindex="-1">{t(note ? "editor.editTitle" : "editor.detailsTitle")}</h1>
+    {note?.createdAt && <p>{t("editor.createdAt", { date: formatDateTime(note.createdAt) })}</p>}
     {isPublished && <a href={`/banknotes/${note.id}`}>{t("editor.view")}</a>}
     <div class="shots">
       <figure data-shot="front">
@@ -110,6 +116,14 @@ const messages = {
           </span>
         </figcaption>
       </figure>
+    </div>
+    <div class="suggest">
+      <button type="button" class="button plain" data-suggest>{t("editor.suggest")}</button>
+      <p role="status" data-suggest-status>{t("editor.suggestHint")}</p>
+      <div data-sources hidden>
+        <strong>{t("editor.sources")}</strong>
+        <ul></ul>
+      </div>
     </div>
     <form>
       <label class="wide">
@@ -135,7 +149,7 @@ const messages = {
         <input name="denomination" type="number" inputmode="decimal" min="0.001" step="any" value={note?.denomination} required />
       </label>
       <label>
-        {t("banknote.year")}
+        {t("editor.year")}
         <input
           name="year"
           value={note?.year}
@@ -144,6 +158,7 @@ const messages = {
           min={MIN_YEAR}
           max={new Date().getUTCFullYear() + 1}
         />
+        <small>{t("editor.yearHint")}</small>
       </label>
       <label class="wide">
         {t("editor.friend")}
@@ -273,6 +288,19 @@ const messages = {
     gap: 20px;
     align-items: end;
     margin: 20px 0 28px;
+  }
+  .suggest {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 26px;
+  }
+  .suggest ul {
+    margin: 4px 0 0;
+    padding-left: 20px;
+  }
+  .suggest li {
+    padding: 4px 0;
+    overflow-wrap: anywhere;
   }
   figure {
     margin: 0;

@@ -164,5 +164,16 @@
   "invite.expiredTitle": "Este enlace ya no sirve",
   "invite.expired": "El enlace ya se ha usado o ha caducado. Pídele uno nuevo a quien te lo mandó.",
   "invite.failedTitle": "No se ha podido abrir",
-  "invite.failed": "Comprueba la conexión y vuelve a cargar la página."
+  "invite.failed": "Comprueba la conexión y vuelve a cargar la página.",
+  "editor.year": "Año del diseño",
+  "editor.yearHint": "Cuándo se puso en circulación en su país.",
+  "editor.createdAt": "En la colección desde el {date}",
+  "editor.suggest": "Rellenar con IA",
+  "editor.suggestHint": "Reconoce el billete, busca su historia en internet y propone los datos que falten. Puede tardar un minuto.",
+  "editor.suggesting": "Reconociendo el billete y buscando información…",
+  "editor.suggested": "Listo. Es una propuesta y puede equivocarse: revísala antes de guardar.",
+  "editor.suggestedNothing": "No ha reconocido el billete. Rellena los datos a mano.",
+  "editor.suggestFailed": "La IA no ha podido responder. Rellena los datos a mano o vuelve a probar más tarde.",
+  "editor.noEmptyFields": "No hay campos vacíos. Borra el que quieras que proponga.",
+  "editor.sources": "Páginas consultadas"
 }

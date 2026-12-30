@@ -30,7 +30,9 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - `friends`: id, name (who brought each banknote; names are public), photo_key,
   pending_photo_key (private until an admin approves it), invite_hash, invite_expires_at
 - `banknotes`: id, currency_code, country_code, denomination, year, friend_id,
-  front_photo_key, back_photo_key, status (draft | published)
+  front_photo_key, back_photo_key, status (draft | published), created_at.
+  `year` is when that design was put into circulation in its country, never a year printed
+  on the note. `created_at` is when it was added to the collection: set once, never edited
 - `banknote_translations`: banknote_id, locale, description
 - `exchange_rates`: currency_code, units_per_eur, rate_date, is_fixed
 - Active currencies come from the official ISO 4217 list, without metals, funds or

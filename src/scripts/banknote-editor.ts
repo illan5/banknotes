@@ -41,6 +41,7 @@ class BanknoteEditor extends HTMLElement {
       });
     }
     on("[data-remove-back]", () => this.removeBack());
+    on("[data-suggest]", () => void this.suggest());
     on("[data-skip]", () => this.show("details"));
     on("[data-retake]", () => this.pick(this.side));
     on("[data-rotate]", () => this.setPhoto(rotatePhoto(this.photo!)));
@@ -214,6 +215,69 @@ class BanknoteEditor extends HTMLElement {
       const status = (event.submitter as HTMLButtonElement | null)?.value ?? "draft";
       void this.save(form, status);
     });
+  }
+
+  // Fills in the empty fields only, so it never replaces what somebody has written
+  private async suggest() {
+    const names = ["country", "currency", "denomination", "year", "description"];
+    const emptyFields = () =>
+      names
+        .map((name) => this.find<HTMLInputElement>(`form [name="${name}"]`))
+        .filter((field) => !field.value.trim());
+    const status = this.find("[data-suggest-status]");
+    const say = (message: string) => (status.textContent = this.messages[message]);
+    if (emptyFields().length === 0) return say("noEmptyFields");
+
+    const button = this.find<HTMLButtonElement>("[data-suggest]");
+    button.disabled = true;
+    say("suggesting");
+    try {
+      const data = new FormData();
+      for (const side of ["front", "back"] as const) {
+        if (!this.hasPhoto(side)) continue;
+        // A photo just cropped or one already saved
+        const { src } = this.find<HTMLImageElement>(`[data-shot="${side}"] img`);
+        data.set(side, await (await fetch(src)).blob(), side);
+      }
+      const response = await adminRequest("/admin/api/analyze", "POST", data);
+      if (!response) return say("signedOut");
+      if (!response.ok) return say("suggestFailed");
+      const { sources, ...suggestion } = (await response.json()) as {
+        sources: { url: string; title: string }[];
+        [field: string]: unknown;
+      };
+      this.showSources(sources);
+      let filled = 0;
+      for (const field of emptyFields()) {
+        const value = suggestion[field.name];
+        if (typeof value !== "string") continue;
+        field.value = value;
+        if (field.value) filled++;
+      }
+      if (filled > 0) this.hasChanges = true;
+      say(filled > 0 ? "suggested" : "suggestedNothing");
+    } catch {
+      say("suggestFailed");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  // The pages behind the suggestion, to check it. They are not saved.
+  private showSources(sources: { url: string; title: string }[]) {
+    this.find("[data-sources]").hidden = sources.length === 0;
+    this.find("[data-sources] ul").replaceChildren(
+      ...sources.map(({ url, title }) => {
+        const link = document.createElement("a");
+        link.href = url;
+        link.textContent = title || url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        const item = document.createElement("li");
+        item.insertAdjacentElement("beforeend", link);
+        return item;
+      }),
+    );
   }
 
   private async save(form: HTMLFormElement, status: string) {

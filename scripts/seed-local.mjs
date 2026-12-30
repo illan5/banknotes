@@ -75,8 +75,8 @@ try {
       cf("r2", "objects", "put", key, "--bucket-name", bucket, "--file", file, "--content-type", "image/webp");
     }
     sql.push(
-      `INSERT INTO banknotes (id, currency_code, country_code, denomination, year, friend_id, front_photo_key, back_photo_key, status)
-       VALUES (${id}, '${currency}', '${country}', ${denomination}, ${year}, ${friends.indexOf(by) + 1}, 'public/sample/${kind}-front.webp', 'public/sample/${kind}-back.webp', '${status}')`,
+      `INSERT INTO banknotes (id, currency_code, country_code, denomination, year, friend_id, front_photo_key, back_photo_key, status, created_at)
+       VALUES (${id}, '${currency}', '${country}', ${denomination}, ${year}, ${friends.indexOf(by) + 1}, 'public/sample/${kind}-front.webp', 'public/sample/${kind}-back.webp', '${status}', '2026-01-${String(id).padStart(2, "0")}T12:00:00.000Z')`,
       `INSERT INTO banknote_translations (banknote_id, locale, description) VALUES (${id}, 'es', ${quote(description)})`,
     );
   }
