@@ -11,7 +11,7 @@
 
 ### [Visit billetesdelola.com →](https://billetesdelola.com)
 
-<img src="docs/images/home.webp" alt="Home page: banknotes lying on a wooden table, grouped in piles by currency, under a progress bar made of wooden blocks" width="100%">
+<img src="docs/images/home.webp" alt="Home page: the latest banknotes lying on a wooden table, under a progress bar made of wooden blocks" width="100%">
 
 </div>
 

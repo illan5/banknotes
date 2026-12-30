@@ -4,6 +4,7 @@ import { plural, t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { MAX_FRIEND_NAME, parseFriendName } from "../../lib/banknote-input";
 import { formatDate } from "../../lib/format";
+import { isNameStyle, NAME_STYLES, type NameStyle } from "../../lib/friend-names";
 import { deleteFriend, getAllFriends, renameFriend } from "../../lib/friends";
 import {
   approvePhoto,
@@ -18,7 +19,11 @@ import { createInvite, revokeInvite } from "../../lib/invites";
 let error: string | undefined;
 let failedId: number | undefined;
 let typedName = "";
+let typedDisplayName = "";
+let isNameWrong = false;
 let invite: { id: number; url: string } | undefined;
+
+const styleNames = Object.keys(NAME_STYLES) as NameStyle[];
 
 // Plain forms: they work without scripts. The middleware has already checked the origin.
 if (Astro.request.method === "POST") {
@@ -29,9 +34,16 @@ if (Astro.request.method === "POST") {
   switch (form.get("action")) {
     case "rename": {
       typedName = String(form.get("name") ?? "").slice(0, 200);
+      typedDisplayName = String(form.get("display-name") ?? "").slice(0, 200);
+      const style = form.get("style");
       const name = parseFriendName(typedName);
-      if (!name) error = t("adminFriends.badName", { max: MAX_FRIEND_NAME });
-      else if (!(await renameFriend(id, name))) error = t("adminFriends.nameTaken");
+      // One of the buttons, what was typed or, if it is empty, the full name
+      const displayName = isNameStyle(style)
+        ? name && NAME_STYLES[style](name)
+        : typedDisplayName.trim() ? parseFriendName(typedDisplayName) : name;
+      isNameWrong = !name || Boolean(displayName);
+      if (!name || !displayName) error = t("adminFriends.badName", { max: MAX_FRIEND_NAME });
+      else if (!(await renameFriend(id, name, displayName))) error = t("adminFriends.nameTaken");
       if (error) failedId = id;
       break;
     }
@@ -90,21 +102,45 @@ const friends = await getAllFriends();
     {friends.length === 0 && <p>{t("friends.empty")}</p>}
     <ul>
       {
-        friends.map(({ id, name, banknotes, photoKey, showsOriginal, hasDrawing, pendingPhotoKey, pendingDrawingKey, inviteExpiresAt }) => (
+        friends.map(({ id, name, displayName, banknotes, photoKey, showsOriginal, hasDrawing, pendingPhotoKey, pendingDrawingKey, inviteExpiresAt }) => (
           <li id={`friend-${id}`}>
             <form method="post" class="rename">
               <input type="hidden" name="id" value={id} />
-              <input
-                name="name"
-                aria-label={t("adminFriends.nameOf", { name })}
-                aria-invalid={id === failedId ? "true" : undefined}
-                value={id === failedId && typedName ? typedName : name}
-                maxlength={MAX_FRIEND_NAME}
-                autocomplete="off"
-                required
-              />
+              <label>
+                {t("adminFriends.fullName")}
+                <input
+                  name="name"
+                  aria-invalid={id === failedId && isNameWrong ? "true" : undefined}
+                  value={id === failedId ? typedName : name}
+                  maxlength={MAX_FRIEND_NAME}
+                  autocomplete="off"
+                  required
+                />
+              </label>
+              <label>
+                {t("adminFriends.displayName")}
+                <input
+                  name="display-name"
+                  aria-invalid={id === failedId && !isNameWrong ? "true" : undefined}
+                  value={id === failedId ? typedDisplayName : displayName}
+                  maxlength={MAX_FRIEND_NAME}
+                  autocomplete="off"
+                />
+              </label>
               <button class="button" name="action" value="rename">{t("adminFriends.save")}</button>
             </form>
+            {new Set(styleNames.map((style) => NAME_STYLES[style](name))).size > 1 && (
+              <form method="post" class="styles" role="group" aria-label={t("adminFriends.stylesOf", { name })}>
+                <input type="hidden" name="id" value={id} />
+                <input type="hidden" name="action" value="rename" />
+                <input type="hidden" name="name" value={name} />
+                {styleNames.map((style) => (
+                  <button name="style" value={style} aria-pressed={String(NAME_STYLES[style](name) === displayName)}>
+                    {NAME_STYLES[style](name)}
+                  </button>
+                ))}
+              </form>
+            )}
             {banknotes > 0 ? (
               <p>{plural("friends.count", banknotes)}</p>
             ) : (
@@ -253,8 +289,49 @@ const friends = await getAllFriends();
     border-bottom: 1px solid rgb(42 24 11 / 0.28);
   }
   .rename {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     gap: 12px;
+    align-items: end;
+  }
+  .rename label {
+    font-weight: 500;
+  }
+  .rename .button {
+    grid-column: 1 / -1;
+  }
+  .rename input:not([type="hidden"]) {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .styles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .styles button {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1.5px dashed var(--ink);
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    cursor: pointer;
+  }
+  .styles button[aria-pressed="true"] {
+    border-style: solid;
+    background: var(--ink);
+    color: var(--light);
+  }
+  @media (min-width: 700px) {
+    .rename {
+      grid-template-columns: 1fr 1fr auto;
+    }
+    .rename .button {
+      grid-column: auto;
+    }
   }
   input:not([type="hidden"]) {
     flex: 1;

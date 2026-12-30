@@ -3,7 +3,7 @@ import { locale } from "../i18n";
 
 export interface Friend {
   id: number;
-  name: string;
+  name: string; // the display name on public pages, the full name in the admin panel
 }
 
 export interface Banknote {
@@ -47,23 +47,28 @@ interface Row {
   units_per_eur: number | null;
 }
 
-const BANKNOTES = `
+const selectBanknotes = (friendName: string) => `
   SELECT b.id, b.currency_code, b.country_code, b.denomination, b.year, b.friend_id,
-         f.name AS friend_name, b.front_photo_key, b.back_photo_key, bt.description, b.status, b.created_at, c.is_active, ct.name, r.units_per_eur
+         ${friendName} AS friend_name, b.front_photo_key, b.back_photo_key, bt.description,
+         b.status, b.created_at, c.is_active, ct.name, r.units_per_eur
   FROM banknotes b
   JOIN currencies c ON c.code = b.currency_code
   LEFT JOIN friends f ON f.id = b.friend_id
   LEFT JOIN currency_translations ct ON ct.currency_code = c.code AND ct.locale = ?1
   LEFT JOIN banknote_translations bt ON bt.banknote_id = b.id AND bt.locale = ?1
   LEFT JOIN exchange_rates r ON r.currency_code = c.code`;
-const PUBLISHED_BANKNOTES = `${BANKNOTES} WHERE b.status = 'published'`;
+// The full name of a friend is private: only the admin queries may read it
+const PUBLISHED_BANKNOTES = `${selectBanknotes("coalesce(f.display_name, f.name)")} WHERE b.status = 'published'`;
+const ADMIN_BANKNOTES = selectBanknotes("f.name");
+// Banknotes from before the date was recorded go last
+const NEWEST_FIRST = "ORDER BY b.created_at DESC, b.id DESC";
 
 const RATE_DATE = "SELECT max(rate_date) AS date FROM exchange_rates WHERE is_fixed = 0";
 
 const roundCents = (value: number) => Math.round(value * 100) / 100;
 
 // Banknotes without a rate are left out; null when none has one
-function sumEuros(values: (number | null)[]): number | null {
+export function sumEuros(values: (number | null)[]): number | null {
   const known = values.filter((value) => value !== null);
   return known.length ? roundCents(known.reduce((a, b) => a + b, 0)) : null;
 }
@@ -110,7 +115,7 @@ function groupByCurrency(rows: Row[]): CurrencyGroup[] {
 
 export async function getCollection() {
   const [banknotes, rate, active] = await env.DB.batch([
-    env.DB.prepare(`${PUBLISHED_BANKNOTES} ORDER BY b.id`).bind(locale),
+    env.DB.prepare(`${PUBLISHED_BANKNOTES} ${NEWEST_FIRST}`).bind(locale),
     env.DB.prepare(RATE_DATE),
     env.DB.prepare("SELECT count(*) AS total FROM currencies WHERE is_active = 1"),
   ]);
@@ -123,7 +128,7 @@ export async function getCollection() {
 
 async function findGroup(condition: string, value: string | number) {
   const [banknotes, rate] = await env.DB.batch([
-    env.DB.prepare(`${PUBLISHED_BANKNOTES} AND ${condition} ORDER BY b.id`).bind(locale, value),
+    env.DB.prepare(`${PUBLISHED_BANKNOTES} AND ${condition} ${NEWEST_FIRST}`).bind(locale, value),
     env.DB.prepare(RATE_DATE),
   ]);
   const [group] = groupByCurrency(banknotes.results as unknown as Row[]);
@@ -233,7 +238,7 @@ export const groupUrl = ({ code, banknotes }: CurrencyGroup) =>
 // Admin only: drafts included
 export async function getAnyBanknote(id: string): Promise<Banknote | undefined> {
   if (!/^\d{1,9}$/.test(id)) return undefined;
-  const row = await env.DB.prepare(`${BANKNOTES} WHERE b.id = ?2`)
+  const row = await env.DB.prepare(`${ADMIN_BANKNOTES} WHERE b.id = ?2`)
     .bind(locale, Number(id))
     .first<Row>();
   return row ? toBanknote(row) : undefined;
@@ -241,7 +246,7 @@ export async function getAnyBanknote(id: string): Promise<Banknote | undefined> 
 
 // Admin only: drafts included, the newest first
 export async function getAllBanknotes(): Promise<Banknote[]> {
-  const { results } = await env.DB.prepare(`${BANKNOTES} ORDER BY b.id DESC`)
+  const { results } = await env.DB.prepare(`${ADMIN_BANKNOTES} ${NEWEST_FIRST}`)
     .bind(locale)
     .all<Row>();
   return results.map(toBanknote);

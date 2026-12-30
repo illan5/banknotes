@@ -7,12 +7,10 @@ import { getCollection } from "../lib/collection";
 import { formatDenomination } from "../lib/format";
 
 const { groups, activeCurrencies, rateDate } = await getCollection();
+const banknotes = groups.flatMap((group) => group.banknotes);
 const collected = groups.filter((group) => group.isActive).length;
 // Banknotes from before the date was recorded do not count
-const [newest] = groups
-  .flatMap(({ banknotes }) => banknotes)
-  .filter(({ createdAt }) => createdAt !== null)
-  .sort((a, b) => b.createdAt!.localeCompare(a.createdAt!) || b.id - a.id);
+const newest = banknotes[0]?.createdAt ? banknotes[0] : undefined;
 // The first single banknote and the first pile show how to swipe
 const hints = [
   groups.find(({ banknotes }) => banknotes.length === 1),
@@ -23,7 +21,7 @@ const hints = [
 <Layout section="collection" {rateDate}>
   <div class="hero">
     <h1>{t("home.heading")}</h1>
-    <CollectionProgress {collected} active={activeCurrencies} />
+    <CollectionProgress {collected} active={activeCurrencies} banknotes={banknotes.length} />
     {
       newest && (
         <p class="newest">

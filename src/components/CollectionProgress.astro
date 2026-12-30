@@ -1,12 +1,13 @@
 ---
-import { t } from "../i18n";
+import { plural, t } from "../i18n";
 
 interface Props {
   collected: number;
   active: number;
+  banknotes?: number;
   showLink?: boolean;
 }
-const { collected, active, showLink = true } = Astro.props;
+const { collected, active, banknotes, showLink = true } = Astro.props;
 const label = t("home.progress", { collected, active });
 
 // Blocks of wood in a tray. The last one is cut to size, so every new currency shows.
@@ -22,7 +23,10 @@ const blocks = Array.from({ length: Math.ceil(filled) }, (_, i) => ({
 
 <div class="progress">
   <div class="caption">
-    <p class="count">{label}</p>
+    <div class="counts">
+      {banknotes !== undefined && <p>{plural("friends.count", banknotes)}</p>}
+      <p>{label}</p>
+    </div>
     {showLink && <a href="/currencies">{t("home.seeMissing")}</a>}
   </div>
   <div
@@ -52,7 +56,10 @@ const blocks = Array.from({ length: Math.ceil(filled) }, (_, i) => ({
     justify-content: space-between;
     margin-bottom: 12px;
   }
-  .count {
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 36px;
     font: 400 25px/1.15 "Rozha One", Georgia, serif;
   }
   .caption a {

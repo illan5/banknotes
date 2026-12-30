@@ -1,9 +1,11 @@
 import { env } from "cloudflare:workers";
 import { locale } from "../i18n";
 import type { Friend } from "./collection";
+import { findNameStyle, NAME_STYLES } from "./friend-names";
 import { deletePhotos } from "./photo-store";
 
 export interface FriendSummary extends Friend {
+  displayName: string; // how the public pages show the name
   banknotes: number; // drafts included
   photoKey: string | null;
   showsOriginal: number;
@@ -15,7 +17,7 @@ export interface FriendSummary extends Friend {
 
 export async function getAllFriends(): Promise<FriendSummary[]> {
   const { results } = await env.DB.prepare(
-    `SELECT f.id, f.name, count(b.id) AS banknotes, f.photo_key AS photoKey,
+    `SELECT f.id, f.name, coalesce(f.display_name, f.name) AS displayName, count(b.id) AS banknotes, f.photo_key AS photoKey,
             f.shows_original AS showsOriginal,
             f.drawing_key IS NOT NULL AS hasDrawing, f.pending_photo_key AS pendingPhotoKey,
             f.pending_drawing_key AS pendingDrawingKey,
@@ -27,13 +29,22 @@ export async function getAllFriends(): Promise<FriendSummary[]> {
   return results.sort((a, b) => a.name.localeCompare(b.name, locale));
 }
 
-// False if another friend already has that name, whatever the capitals
-export async function renameFriend(id: number, name: string): Promise<boolean> {
+// A ready-made style follows the name when only the name changes: "J. Illán" becomes "J. García".
+// False if another friend already has that name, whatever the capitals.
+export async function renameFriend(id: number, name: string, displayName: string): Promise<boolean> {
+  const current = await env.DB.prepare(
+    "SELECT name, coalesce(display_name, name) AS displayName FROM friends WHERE id = ?",
+  )
+    .bind(id)
+    .first<{ name: string; displayName: string }>();
+  if (!current) return false;
+  const style = displayName === current.displayName && findNameStyle(current.name, displayName);
+  const shown = style ? NAME_STYLES[style](name) : displayName;
   const { meta } = await env.DB.prepare(
-    `UPDATE friends SET name = ?1 WHERE id = ?2
+    `UPDATE friends SET name = ?1, display_name = nullif(?3, ?1) WHERE id = ?2
      AND NOT EXISTS (SELECT 1 FROM friends WHERE name = ?1 COLLATE NOCASE AND id <> ?2)`,
   )
-    .bind(name, id)
+    .bind(name, id, shown)
     .run();
   return meta.changes > 0;
 }
