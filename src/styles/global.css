@@ -90,3 +90,20 @@ a:hover {
   padding: 10px 0;
   font-weight: 500;
 }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  padding: 0 22px;
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--light);
+  font: 600 17px "Work Sans", system-ui, sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover {
+  background: #4a2a12;
+  color: #fff;
+}

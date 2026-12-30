@@ -1,15 +1,7 @@
 ---
-import "@fontsource/rozha-one/latin-400.css";
-import "@fontsource/rozha-one/latin-ext-400.css";
-import "@fontsource/caveat/latin-600.css";
-import "@fontsource/caveat/latin-ext-600.css";
-import "@fontsource/work-sans/latin-400.css";
-import "@fontsource/work-sans/latin-500.css";
-import "@fontsource/work-sans/latin-600.css";
-import "@fontsource/work-sans/latin-ext-400.css";
-import "../styles/global.css";
-import { locale, t } from "../i18n";
+import { t } from "../i18n";
 import { formatDate } from "../lib/format";
+import Base from "./Base.astro";
 
 interface Props {
   title?: string;
@@ -20,65 +12,25 @@ const { title, section, rateDate } = Astro.props;
 const current = (name: Props["section"]) => (section === name ? "page" : undefined);
 ---
 
-<!doctype html>
-<html lang={locale}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={t("site.description")} />
-    <title>{title ? `${title} · ${t("site.title")}` : t("site.title")}</title>
-  </head>
-  <body>
-    <div class="wrap">
-      <header>
-        <a class="brand" href="/">{t("site.title")}</a>
-        <nav aria-label={t("nav.label")}>
-          <a href="/" aria-current={current("collection")}>{t("nav.collection")}</a>
-          <a href="/currencies" aria-current={current("currencies")}>{t("nav.currencies")}</a>
-          <a href="/friends" aria-current={current("friends")}>{t("nav.friends")}</a>
-          <a href="/about" aria-current={current("about")}>{t("nav.about")}</a>
-        </nav>
-      </header>
-      <main><slot /></main>
-      {
-        rateDate && (
-          <footer>
-            {t("footer.ratesFrom", { date: formatDate(rateDate) })}{" "}
-            <a href="https://www.exchangerate-api.com">ExchangeRate-API</a>.
-          </footer>
-        )
-      }
-    </div>
-  </body>
-</html>
+<Base {title}>
+  <Fragment slot="nav">
+    <a href="/" aria-current={current("collection")}>{t("nav.collection")}</a>
+    <a href="/currencies" aria-current={current("currencies")}>{t("nav.currencies")}</a>
+    <a href="/friends" aria-current={current("friends")}>{t("nav.friends")}</a>
+    <a href="/about" aria-current={current("about")}>{t("nav.about")}</a>
+  </Fragment>
+  <slot />
+  {
+    rateDate && (
+      <footer slot="footer">
+        {t("footer.ratesFrom", { date: formatDate(rateDate) })}{" "}
+        <a href="https://www.exchangerate-api.com">ExchangeRate-API</a>.
+      </footer>
+    )
+  }
+</Base>
 
 <style>
-  header {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 32px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .brand {
-    padding: 8px 0;
-    font-size: 24px;
-    text-decoration: none;
-  }
-  nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 clamp(16px, 4.5vw, 26px);
-    font-weight: 500;
-  }
-  nav a {
-    padding: 11px 0;
-    text-decoration: none;
-  }
-  nav a[aria-current] {
-    text-decoration: underline 2px;
-    text-underline-offset: 6px;
-  }
   footer {
     padding-top: 60px;
     font-size: 15px;

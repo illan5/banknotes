@@ -14,6 +14,9 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({ id: "c6732702-7d42-4138-93ea-c431db328ec6", name: "banknotes-db" }),
+      // Cloudflare Access in front of /admin. Neither value is secret.
+      ACCESS_TEAM_DOMAIN: bindings.text("noisy-bush-fbf3.cloudflareaccess.com"),
+      ACCESS_AUD: bindings.text("5f0273f99c5fa562b054dcdd970d4cf7de6e3333797c672018f48900ddeb4379"),
       PHOTOS: bindings.r2({ name: "banknotes-photos" }),
     },
     // Exchange rates, once a day (UTC). The API publishes new ones just after midnight.

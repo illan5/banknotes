@@ -1,0 +1,102 @@
+---
+import BanknotePhoto from "../../components/BanknotePhoto.astro";
+import { plural, t } from "../../i18n";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getAllBanknotes, type Banknote } from "../../lib/collection";
+import { formatCountry, formatDenomination } from "../../lib/format";
+
+const banknotes = await getAllBanknotes();
+const drafts = banknotes.filter((note) => note.isDraft);
+const published = banknotes.filter((note) => !note.isDraft);
+const sections = [
+  { title: t("admin.drafts"), notes: drafts },
+  { title: t("admin.published"), notes: published },
+].filter(({ notes }) => notes.length > 0);
+
+const details = (note: Banknote) =>
+  [
+    formatDenomination(note.denomination, note.currencyCode),
+    note.year,
+    note.friend && t("group.from", { people: note.friend.name }),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+---
+
+<AdminLayout>
+  <div class="intro">
+    <h1>{t("admin.banknotes")}</h1>
+    <a class="button" href="/admin/banknotes/new">{t("admin.add")}</a>
+  </div>
+  {banknotes.length === 0 && <p>{t("admin.empty")}</p>}
+  {
+    sections.map(({ title, notes }) => (
+      <section>
+        <h2>{title}</h2>
+        <p>{plural("friends.count", notes.length)}</p>
+        <ul>
+          {notes.map((note) => (
+            <li>
+              <a href={`/admin/banknotes/${note.id}`}>
+                <span class="photo">
+                  <BanknotePhoto {note} isMini />
+                </span>
+                <span>
+                  <strong>{formatCountry(note.countryCode)}</strong>
+                  <span class="details">{details(note)}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</AdminLayout>
+
+<style>
+  .intro {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px 32px;
+    align-items: center;
+    justify-content: space-between;
+    padding: clamp(24px, 4vw, 44px) 0 clamp(20px, 3vw, 32px);
+  }
+  h1 {
+    font-size: clamp(36px, 5vw, 56px);
+  }
+  section {
+    margin-bottom: 40px;
+  }
+  h2 {
+    font-size: 27px;
+  }
+  ul {
+    margin: 12px 0 0;
+    padding: 0;
+    border-top: 2px solid var(--ink);
+    list-style: none;
+  }
+  li {
+    border-bottom: 1px solid rgb(42 24 11 / 0.28);
+  }
+  li a {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    padding: 12px 6px;
+    text-decoration: none;
+  }
+  li a:hover strong {
+    text-decoration: underline;
+  }
+  .photo {
+    flex: none;
+    width: 104px;
+    aspect-ratio: 340 / 160;
+  }
+  .details {
+    display: block;
+  }
+</style>

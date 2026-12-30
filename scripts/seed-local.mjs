@@ -14,8 +14,8 @@ const databaseId = config.match(/bindings\.d1\(\{ id: "([^"]+)"/)[1];
 const bucket = config.match(/bindings\.r2\(\{ name: "([^"]+)"/)[1];
 
 const RATE_DATE = "2026-12-28";
-const RATES = { CRC: 474.31044, JPY: 173.228998, FJD: 2.471538, NOK: 10.652533, ZAR: 18.984197, KHR: 4365.263158, ISK: 135.824059 };
-// kind, currency, country, denomination, year, friend, description
+const RATES = { CRC: 474.31044, JPY: 173.228998, FJD: 2.471538, NOK: 10.652533, ZAR: 18.984197, KHR: 4365.263158, ISK: 135.824059, MXN: 21.250829 };
+// kind, currency, country, denomination, year, friend, description, status (published by default)
 const NOTES = [
   ["sloth", "CRC", "CR", 10000, 2009, "Marta", "En una cara está José Figueres Ferrer, que abolió el ejército del país en 1948. En la otra, un perezoso entre las ramas del bosque."],
   ["shark", "CRC", "CR", 2000, 2009, "Marta", "Mauro Fernández Acuña, que reformó la educación del país. En el reverso, un tiburón toro y la vida del arrecife."],
@@ -28,6 +28,7 @@ const NOTES = [
   ["bridge", "KHR", "KH", 500, 2014, "Marta", "El rey Norodom Sihamoní. En el reverso, los puentes que cruzan el Mekong."],
   ["bird", "ISK", "IS", 10000, 2013, "Tomás", "El poeta Jónas Hallgrímsson y un chorlito dorado, el pájaro que anuncia la primavera en Islandia."],
   ["monastery", "BGN", "BG", 1, 1999, "Elena", "San Juan de Rila y el monasterio que fundó en las montañas. Bulgaria cambió el lev por el euro en 2026."],
+  ["axolotl", "MXN", "MX", 50, 2021, "Lucía", "La fundación de Tenochtitlan. En el reverso, un ajolote entre las plantas de Xochimilco.", "draft"],
 ];
 
 const cf = (...args) =>
@@ -63,7 +64,7 @@ try {
   const sql = ["DELETE FROM banknote_translations", "DELETE FROM banknotes", "DELETE FROM friends"];
   const friends = [...new Set(NOTES.map((note) => note[5]))];
   friends.forEach((name, i) => sql.push(`INSERT INTO friends (id, name) VALUES (${i + 1}, ${quote(name)})`));
-  for (const [i, [kind, currency, country, denomination, year, by, description]] of NOTES.entries()) {
+  for (const [i, [kind, currency, country, denomination, year, by, description, status = "published"]] of NOTES.entries()) {
     const id = i + 1;
     // The drawing with the motif is used as the front because all portraits look the same
     for (const [side, isPortrait] of [["front", false], ["back", true]]) {
@@ -75,7 +76,7 @@ try {
     }
     sql.push(
       `INSERT INTO banknotes (id, currency_code, country_code, denomination, year, friend_id, front_photo_key, back_photo_key, status)
-       VALUES (${id}, '${currency}', '${country}', ${denomination}, ${year}, ${friends.indexOf(by) + 1}, 'public/sample/${kind}-front.webp', 'public/sample/${kind}-back.webp', 'published')`,
+       VALUES (${id}, '${currency}', '${country}', ${denomination}, ${year}, ${friends.indexOf(by) + 1}, 'public/sample/${kind}-front.webp', 'public/sample/${kind}-back.webp', '${status}')`,
       `INSERT INTO banknote_translations (banknote_id, locale, description) VALUES (${id}, 'es', ${quote(description)})`,
     );
   }

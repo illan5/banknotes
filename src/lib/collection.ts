@@ -16,6 +16,7 @@ export interface Banknote {
   frontPhotoKey: string | null;
   backPhotoKey: string | null;
   description: string | null;
+  isDraft: boolean;
   euros: number | null;
 }
 
@@ -38,21 +39,22 @@ interface Row {
   front_photo_key: string | null;
   back_photo_key: string | null;
   description: string | null;
+  status: "draft" | "published";
   is_active: number;
   name: string | null;
   units_per_eur: number | null;
 }
 
-const PUBLISHED_BANKNOTES = `
+const BANKNOTES = `
   SELECT b.id, b.currency_code, b.country_code, b.denomination, b.year, b.friend_id,
-         f.name AS friend_name, b.front_photo_key, b.back_photo_key, bt.description, c.is_active, ct.name, r.units_per_eur
+         f.name AS friend_name, b.front_photo_key, b.back_photo_key, bt.description, b.status, c.is_active, ct.name, r.units_per_eur
   FROM banknotes b
   JOIN currencies c ON c.code = b.currency_code
   LEFT JOIN friends f ON f.id = b.friend_id
   LEFT JOIN currency_translations ct ON ct.currency_code = c.code AND ct.locale = ?1
   LEFT JOIN banknote_translations bt ON bt.banknote_id = b.id AND bt.locale = ?1
-  LEFT JOIN exchange_rates r ON r.currency_code = c.code
-  WHERE b.status = 'published'`;
+  LEFT JOIN exchange_rates r ON r.currency_code = c.code`;
+const PUBLISHED_BANKNOTES = `${BANKNOTES} WHERE b.status = 'published'`;
 
 const RATE_DATE = "SELECT max(rate_date) AS date FROM exchange_rates WHERE is_fixed = 0";
 
@@ -63,6 +65,23 @@ function sumEuros(values: (number | null)[]): number | null {
   const known = values.filter((value) => value !== null);
   return known.length ? roundCents(known.reduce((a, b) => a + b, 0)) : null;
 }
+
+const toBanknote = (row: Row): Banknote => ({
+  id: row.id,
+  currencyCode: row.currency_code,
+  countryCode: row.country_code,
+  denomination: row.denomination,
+  year: row.year,
+  friend:
+    row.friend_id !== null && row.friend_name !== null
+      ? { id: row.friend_id, name: row.friend_name }
+      : null,
+  frontPhotoKey: row.front_photo_key,
+  backPhotoKey: row.back_photo_key,
+  description: row.description,
+  isDraft: row.status !== "published",
+  euros: row.units_per_eur ? roundCents(row.denomination / row.units_per_eur) : null,
+});
 
 function groupByCurrency(rows: Row[]): CurrencyGroup[] {
   const groups = new Map<string, CurrencyGroup>();
@@ -78,21 +97,7 @@ function groupByCurrency(rows: Row[]): CurrencyGroup[] {
       };
       groups.set(row.currency_code, group);
     }
-    group.banknotes.push({
-      id: row.id,
-      currencyCode: row.currency_code,
-      countryCode: row.country_code,
-      denomination: row.denomination,
-      year: row.year,
-      friend:
-        row.friend_id !== null && row.friend_name !== null
-          ? { id: row.friend_id, name: row.friend_name }
-          : null,
-      frontPhotoKey: row.front_photo_key,
-      backPhotoKey: row.back_photo_key,
-      description: row.description,
-      euros: row.units_per_eur ? roundCents(row.denomination / row.units_per_eur) : null,
-    });
+    group.banknotes.push(toBanknote(row));
   }
   for (const group of groups.values()) {
     group.euros = sumEuros(group.banknotes.map((note) => note.euros));
@@ -208,3 +213,11 @@ export async function getFriends() {
 // One banknote opens its own page, several open the page of the currency
 export const groupUrl = ({ code, banknotes }: CurrencyGroup) =>
   banknotes.length === 1 ? `/banknotes/${banknotes[0].id}` : `/currencies/${code}`;
+
+// Admin only: drafts included, the newest first
+export async function getAllBanknotes(): Promise<Banknote[]> {
+  const { results } = await env.DB.prepare(`${BANKNOTES} ORDER BY b.id DESC`)
+    .bind(locale)
+    .all<Row>();
+  return results.map(toBanknote);
+}

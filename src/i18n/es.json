@@ -62,5 +62,15 @@
   "about.planTitle": "El plan",
   "about.plan": "Quiero reunir un billete de cada divisa del mundo. Pero los últimos no me los traerá nadie: cuando solo falten cinco países, haré la maleta e iré a buscarlos.",
   "about.signature": "Lola",
-  "about.photoAlt": "Retrato dibujado de Lola, como una foto de carnet"
+  "about.photoAlt": "Retrato dibujado de Lola, como una foto de carnet",
+  "admin.title": "Panel",
+  "admin.viewSite": "Ver la web",
+  "admin.logout": "Salir",
+  "admin.signedInAs": "Has entrado como {email}",
+  "admin.forbidden": "Acceso denegado",
+  "admin.banknotes": "Billetes",
+  "admin.add": "Añadir billete",
+  "admin.empty": "Todavía no hay billetes. Añade el primero.",
+  "admin.drafts": "Borradores",
+  "admin.published": "Publicados"
 }
