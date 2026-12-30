@@ -56,10 +56,11 @@
   "currencies.view": "Ver {name}",
   "currencies.noResults": "Ninguna divisa coincide. Prueba con el código, por ejemplo NOK.",
   "about.title": "Hola, soy Lola",
-  "about.start": "Todo empezó en 2009, cuando Marta volvió de Costa Rica con un billete de 10 000 colones. Tenía un perezoso dibujado y me pareció demasiado bonito para gastarlo.",
-  "about.tradition": "Desde entonces, cada vez que alguien viaja, le pido lo mismo: ni imanes ni camisetas, un billete. Por eso cada uno lleva el nombre de quien me lo trajo.",
+  "about.start": "Allá por 2013, mi hermano Jose viajó a China y me trajo un yuan. Me pareció interesante, porque cada billete tiene una historia detrás, y así empecé a coleccionarlos.",
+  "about.tradition": "Desde entonces he ido acumulando billetes de viajes, y muchos de ellos me los han traído mis amigos. Por eso cada uno lleva el nombre de quien lo trajo.",
   "about.friends": "Conoce a quienes los trajeron",
   "about.planTitle": "El plan",
   "about.plan": "Quiero reunir un billete de cada divisa del mundo. Pero los últimos no me los traerá nadie: cuando solo falten cinco países, haré la maleta e iré a buscarlos.",
-  "about.signature": "Lola"
+  "about.signature": "Lola",
+  "about.photoAlt": "Retrato dibujado de Lola, como una foto de carnet"
 }

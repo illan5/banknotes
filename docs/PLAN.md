@@ -26,10 +26,11 @@ Estado: fases 0 y 1 hechas, web en billetesdelola.com, repo público en github.c
 - [x] (Claude) Ficha (giro con el dedo o clic, esquina doblada) y grupo de divisa
 - [x] (Claude) Pestaña "Amigos": tabla de amigos en la base de datos, y qué billetes trajo cada persona
 - [x] (Claude) Pestaña "Sobre Lola"
-- [ ] (Tú) En "Sobre Lola", cambiar el texto inventado por la historia real antes de publicar
+- [x] (Tú) En "Sobre Lola", cambiar el texto inventado por la historia real antes de publicar
 - [x] (Claude) Tabla de divisas con banderas y mapa del mundo
-- [ ] (Claude) Cambio a euros diario, con enlace a ExchangeRate-API
+- [x] (Claude) Cambio a euros diario (03:17 UTC), con enlace a ExchangeRate-API
 - [ ] Migraciones: primero `npx cf d1 migrations apply ID --local`; en producción, sin `--local`
+- [ ] `npm run deploy` y, al día siguiente, comprobar que hay cambio a euros en producción
 
 ## Fase 3: cerrar el admin (antes de programarlo)
 - [ ] (Tú) Cloudflare Zero Trust, plan gratuito, con One-time PIN
@@ -42,6 +43,8 @@ Estado: fases 0 y 1 hechas, web en billetesdelola.com, repo público en github.c
 - [ ] (Claude) Middleware que valida el token de Access
 - [ ] (Claude) Foto de anverso y reverso, cuatro esquinas, recorte y subida
 - [ ] (Claude) Editar, borrar y borradores
+- [ ] (Claude) Cambiar la foto de Lola (ahora es un dibujo, `src/assets/lola.svg`)
+- [ ] (Claude) Enlace personal, único y con caducidad, para que cada amigo suba su foto; se aprueba antes de publicarla
 - [ ] Subir un billete real desde el móvil
 
 ## Fase 5: autocompletar con IA

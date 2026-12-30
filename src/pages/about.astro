@@ -1,5 +1,7 @@
 ---
+import lola from "../assets/lola.svg?url";
 import CollectionProgress from "../components/CollectionProgress.astro";
+import PassportPhoto from "../components/PassportPhoto.astro";
 import { t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
 import { getCollection } from "../lib/collection";
@@ -11,6 +13,7 @@ const collected = groups.filter((group) => group.isActive).length;
 <Layout title={t("nav.about")} section="about" rateDate={null}>
   <article>
     <h1>{t("about.title")}</h1>
+    <div class="portrait"><PassportPhoto src={lola} alt={t("about.photoAlt")} /></div>
     <p>{t("about.start")}</p>
     <p>{t("about.tradition")}</p>
     <p><a href="/friends">{t("about.friends")}</a></p>
@@ -23,27 +26,35 @@ const collected = groups.filter((group) => group.isActive).length;
 
 <style>
   article {
-    display: grid;
-    gap: 20px;
-    max-width: 680px;
+    max-width: 760px;
     margin: 0 auto;
     padding: clamp(28px, 4vw, 52px) 0;
     font-size: 19px;
     line-height: 1.6;
   }
+  article > * {
+    margin-bottom: 20px;
+  }
   h1 {
-    margin-bottom: 6px;
+    margin-bottom: 26px;
+  }
+  .portrait {
+    float: right;
+    width: clamp(132px, 30vw, 216px);
+    margin: 4px 0 18px clamp(18px, 4vw, 44px);
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(4px 9px 9px rgb(40 20 5 / 0.42));
+    transform: rotate(4deg);
   }
   h2 {
-    margin-top: 18px;
+    margin-top: 38px;
     font-size: 34px;
   }
   article a {
     font-weight: 600;
   }
   .hand {
-    margin-bottom: 26px;
+    width: fit-content;
+    margin: 0 0 40px auto;
     font-size: 46px;
-    justify-self: end;
   }
 </style>
