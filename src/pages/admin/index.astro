@@ -2,13 +2,16 @@
 import BanknotePhoto from "../../components/BanknotePhoto.astro";
 import { plural, t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
-import { getAllBanknotes, type Banknote } from "../../lib/collection";
-import { formatCountry, formatDenomination } from "../../lib/format";
+import { getAllBanknotes, sumEuros, type Banknote } from "../../lib/collection";
+import { formatCountry, formatDenomination, formatEuros } from "../../lib/format";
 import { countPendingPhotos } from "../../lib/friends";
 
 const [banknotes, pending] = await Promise.all([getAllBanknotes(), countPendingPhotos()]);
 const drafts = banknotes.filter((note) => note.isDraft);
 const published = banknotes.filter((note) => !note.isDraft);
+// Private: the total is never shown on the public pages
+const total = sumEuros(published.map((note) => note.euros));
+const withoutRate = published.filter((note) => note.euros === null).length;
 const sections = [
   { title: t("admin.drafts"), notes: drafts },
   { title: t("admin.published"), notes: published },
@@ -29,6 +32,18 @@ const details = (note: Banknote) =>
     <h1>{t("admin.banknotes")}</h1>
     <a class="button" href="/admin/banknotes/new">{t("admin.add")}</a>
   </div>
+  {
+    total !== null && (
+      <div class="total">
+        <p>{t("admin.total")}</p>
+        <p class="amount">{formatEuros(total)}</p>
+        <p>
+          {t("admin.totalHint")}
+          {withoutRate > 0 && plural("admin.withoutRate", withoutRate)}
+        </p>
+      </div>
+    )
+  }
   {pending > 0 && <p class="pending"><a href="/admin/friends">{plural("admin.pending", pending)}</a></p>}
   {banknotes.length === 0 && <p>{t("admin.empty")}</p>}
   {
@@ -67,6 +82,12 @@ const details = (note: Banknote) =>
   }
   h1 {
     font-size: clamp(36px, 5vw, 56px);
+  }
+  .total {
+    margin-bottom: 32px;
+  }
+  .amount {
+    font: 400 clamp(34px, 5vw, 46px) / 1.2 "Rozha One", Georgia, serif;
   }
   .pending {
     margin-bottom: 28px;

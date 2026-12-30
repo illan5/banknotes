@@ -15,9 +15,10 @@ interface Props {
   title?: string;
   siteName?: string;
   homeUrl?: string;
+  bodyClass?: string;
   shareImage?: string; // path of a 1200 x 630 JPEG
 }
-const { title, siteName = t("site.title"), homeUrl = "/", shareImage = share } = Astro.props;
+const { title, siteName = t("site.title"), homeUrl = "/", bodyClass, shareImage = share } = Astro.props;
 const shareUrl = new URL(shareImage, Astro.url.origin).href;
 ---
 
@@ -44,7 +45,7 @@ const shareUrl = new URL(shareImage, Astro.url.origin).href;
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
+  <body class={bodyClass}>
     <div class="wrap">
       <header>
         <a class="brand" href={homeUrl}>{siteName}</a>

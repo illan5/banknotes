@@ -1,17 +1,26 @@
 ---
 import { t } from "../i18n";
 import Base from "./Base.astro";
+import "../styles/admin.css";
 
 interface Props {
   title?: string;
 }
 const { title } = Astro.props;
+
+const path = Astro.url.pathname;
+const sections = [
+  { url: "/admin", label: t("admin.banknotes"), isCurrent: path === "/admin" || path.startsWith("/admin/banknotes") },
+  { url: "/admin/friends", label: t("friends.title"), isCurrent: path.startsWith("/admin/friends") },
+  { url: "/admin/portrait", label: t("admin.portrait"), isCurrent: path.startsWith("/admin/portrait") },
+];
 ---
 
-<Base {title} siteName={t("admin.title")} homeUrl="/admin">
+<Base {title} siteName={t("admin.title")} homeUrl="/admin" bodyClass="workbench">
   <Fragment slot="nav">
-    <a href="/admin/friends">{t("friends.title")}</a>
-    <a href="/admin/portrait">{t("admin.portrait")}</a>
+    {sections.map(({ url, label, isCurrent }) => (
+      <a href={url} aria-current={isCurrent ? "page" : undefined}>{label}</a>
+    ))}
     <a href="/">{t("admin.viewSite")}</a>
     <a href="/cdn-cgi/access/logout">{t("admin.logout")}</a>
   </Fragment>
