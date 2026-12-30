@@ -1,0 +1,137 @@
+---
+import { plural, t } from "../../i18n";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { MAX_FRIEND_NAME, parseFriendName } from "../../lib/banknote-input";
+import { deleteFriend, getAllFriends, renameFriend } from "../../lib/friends";
+
+let error: string | undefined;
+let failedId: number | undefined;
+let typedName = "";
+
+// Plain forms: they work without scripts. The middleware has already checked the origin.
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData().catch(() => new FormData());
+  const idText = String(form.get("id"));
+  const id = /^\d{1,9}$/.test(idText) ? Number(idText) : 0;
+  if (form.get("action") === "delete") {
+    if (!(await deleteFriend(id))) error = t("adminFriends.hasBanknotes");
+  } else {
+    typedName = String(form.get("name") ?? "").slice(0, 200);
+    const name = parseFriendName(typedName);
+    if (!name) error = t("adminFriends.badName", { max: MAX_FRIEND_NAME });
+    else if (!(await renameFriend(id, name))) error = t("adminFriends.nameTaken");
+  }
+  if (!error) return Astro.redirect("/admin/friends", 303);
+  failedId = id;
+  Astro.response.status = 422;
+}
+
+const friends = await getAllFriends();
+---
+
+<AdminLayout title={t("friends.title")}>
+  <div class="page">
+    <h1>{t("friends.title")}</h1>
+    <p>{t("adminFriends.intro")}</p>
+    {error && <p class="notice" role="alert">{error}</p>}
+    {friends.length === 0 && <p>{t("friends.empty")}</p>}
+    <ul>
+      {
+        friends.map(({ id, name, banknotes }) => (
+          <li>
+            <form method="post">
+              <input type="hidden" name="id" value={id} />
+              <input
+                name="name"
+                aria-label={t("adminFriends.nameOf", { name })}
+                aria-invalid={id === failedId ? "true" : undefined}
+                value={id === failedId && typedName ? typedName : name}
+                maxlength={MAX_FRIEND_NAME}
+                autocomplete="off"
+                required
+              />
+              <button class="button" name="action" value="rename">{t("adminFriends.save")}</button>
+            </form>
+            {banknotes > 0 ? (
+              <p>{plural("friends.count", banknotes)}</p>
+            ) : (
+              <form method="post" class="empty">
+                <input type="hidden" name="id" value={id} />
+                {t("adminFriends.noBanknotes")}
+                <button class="delete" name="action" value="delete" aria-label={t("adminFriends.deleteName", { name })}>
+                  {t("adminFriends.delete")}
+                </button>
+              </form>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</AdminLayout>
+
+<style>
+  .page {
+    max-width: 640px;
+    margin: 0 auto;
+    padding-top: clamp(24px, 4vw, 44px);
+  }
+  h1 {
+    margin-bottom: 8px;
+    font-size: clamp(36px, 5vw, 56px);
+  }
+  .notice {
+    margin-top: 18px;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--light);
+    font-weight: 500;
+  }
+  ul {
+    margin: 24px 0 0;
+    padding: 0;
+    border-top: 2px solid var(--ink);
+    list-style: none;
+  }
+  li {
+    padding: 16px 0 10px;
+    border-bottom: 1px solid rgb(42 24 11 / 0.28);
+  }
+  li form:not(.empty) {
+    display: flex;
+    gap: 12px;
+  }
+  input:not([type="hidden"]) {
+    flex: 1;
+    min-width: 0;
+    min-height: 50px;
+    padding: 10px 14px;
+    border: 1.5px solid #432b16;
+    border-radius: 0;
+    background: rgb(255 244 220 / 0.74);
+    color: var(--ink);
+    font: 17px/1.4 "Work Sans", system-ui, sans-serif;
+  }
+  [aria-invalid="true"] {
+    border: 2.5px solid var(--red);
+  }
+  li p,
+  .empty {
+    min-height: 40px;
+    margin: 6px 0 0;
+    line-height: 40px;
+  }
+  .delete {
+    min-height: 40px;
+    margin-left: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--red);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+</style>

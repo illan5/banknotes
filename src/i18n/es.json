@@ -117,5 +117,22 @@
   "editor.deleteTitle": "¿Borrar este billete?",
   "editor.deleteText": "{value}, {country}. También se borrarán sus fotos. No se puede deshacer.",
   "editor.deleteConfirm": "Sí, borrar",
-  "editor.cancel": "Cancelar"
+  "editor.cancel": "Cancelar",
+  "admin.portrait": "Lola",
+  "adminFriends.intro": "Los nombres son públicos. Para añadir a alguien, escribe su nombre al guardar un billete.",
+  "adminFriends.nameOf": "Nombre de {name}",
+  "adminFriends.save": "Guardar",
+  "adminFriends.noBanknotes": "Sin billetes",
+  "adminFriends.delete": "Borrar",
+  "adminFriends.deleteName": "Borrar a {name}",
+  "adminFriends.hasBanknotes": "No se puede borrar: tiene billetes o ya no está en la lista.",
+  "adminFriends.badName": "Escribe un nombre de {max} letras como máximo, sin símbolos < ni >.",
+  "adminFriends.nameTaken": "Ya hay otra persona con ese nombre.",
+  "portrait.title": "Foto de Lola",
+  "portrait.intro": "Es la foto de carnet que aparece en «Sobre Lola».",
+  "portrait.help": "Arrastra la foto para centrarla.",
+  "portrait.zoom": "Zoom",
+  "portrait.save": "Guardar foto",
+  "portrait.remove": "Volver al dibujo",
+  "portrait.alt": "Foto de carnet de Lola"
 }

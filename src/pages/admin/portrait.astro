@@ -1,0 +1,108 @@
+---
+import lola from "../../assets/lola.svg?url";
+import PassportPhoto from "../../components/PassportPhoto.astro";
+import { t } from "../../i18n";
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import { getPortraitUrl } from "../../lib/portrait";
+
+const photo = await getPortraitUrl();
+const messages = {
+  badPhoto: t("editor.badPhoto"),
+  failed: t("editor.failed"),
+  signedOut: t("editor.signedOut"),
+};
+---
+
+<AdminLayout title={t("portrait.title")}>
+  <portrait-editor data-messages={JSON.stringify(messages)}>
+    <h1>{t("portrait.title")}</h1>
+    <p data-intro>{t("portrait.intro")}</p>
+    <p data-help hidden>{t("portrait.help")}</p>
+    <p class="notice" role="alert" hidden></p>
+    <div class="frame">
+      <PassportPhoto src={photo ?? lola} alt={t(photo ? "portrait.alt" : "about.photoAlt")} />
+    </div>
+    <label hidden data-zoom>
+      {t("portrait.zoom")}
+      <input type="range" min="1" max="4" step="0.01" value="1" />
+    </label>
+    <input type="file" accept="image/*" hidden />
+    <div class="actions">
+      <button type="button" class="button" data-save hidden>{t("portrait.save")}</button>
+      <button type="button" class="button" data-choose>{t("editor.choosePhoto")}</button>
+      {photo && <button type="button" class="button plain" data-remove>{t("portrait.remove")}</button>}
+    </div>
+  </portrait-editor>
+</AdminLayout>
+
+<script>
+  import "../../scripts/portrait-editor";
+</script>
+
+<style>
+  portrait-editor {
+    display: block;
+    max-width: 480px;
+    margin: 0 auto;
+    padding-top: clamp(24px, 4vw, 44px);
+  }
+  [hidden] {
+    display: none !important;
+  }
+  h1 {
+    margin-bottom: 8px;
+    font-size: clamp(36px, 5vw, 56px);
+  }
+  .notice {
+    margin-top: 18px;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--light);
+    font-weight: 500;
+  }
+  .frame {
+    width: min(270px, 74vw);
+    margin: 26px auto;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(4px 9px 9px rgb(40 20 5 / 0.42));
+  }
+  .frame :global(canvas) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: sepia(0.3) saturate(0.82) contrast(0.92) brightness(1.04);
+  }
+  .frame.editing {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  label {
+    display: block;
+    font-weight: 500;
+  }
+  input[type="range"] {
+    display: block;
+    width: 100%;
+    height: 44px;
+    accent-color: var(--red);
+  }
+  .actions {
+    display: grid;
+    gap: 12px;
+    margin-top: 20px;
+  }
+  .plain {
+    background: none;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .plain:hover {
+    background: none;
+    color: var(--red);
+  }
+  .button:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+</style>

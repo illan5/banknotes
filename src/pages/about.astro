@@ -5,15 +5,16 @@ import PassportPhoto from "../components/PassportPhoto.astro";
 import { t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
 import { getCollection } from "../lib/collection";
+import { getPortraitUrl } from "../lib/portrait";
 
-const { groups, activeCurrencies } = await getCollection();
+const [{ groups, activeCurrencies }, photo] = await Promise.all([getCollection(), getPortraitUrl()]);
 const collected = groups.filter((group) => group.isActive).length;
 ---
 
 <Layout title={t("nav.about")} section="about" rateDate={null}>
   <article>
     <h1>{t("about.title")}</h1>
-    <div class="portrait"><PassportPhoto src={lola} alt={t("about.photoAlt")} /></div>
+    <div class="portrait"><PassportPhoto src={photo ?? lola} alt={t(photo ? "portrait.alt" : "about.photoAlt")} /></div>
     <p>{t("about.start")}</p>
     <p>{t("about.tradition")}</p>
     <p><a href="/friends">{t("about.friends")}</a></p>

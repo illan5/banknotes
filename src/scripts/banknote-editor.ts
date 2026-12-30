@@ -1,3 +1,4 @@
+import { adminRequest } from "./admin-request";
 import { cropPhoto, encodePhoto, loadPhoto, rotatePhoto, type Point } from "./photo";
 
 type Side = "front" | "back";
@@ -255,11 +256,10 @@ class BanknoteEditor extends HTMLElement {
     this.find("[data-saving]").hidden = !isSaving;
   }
 
-  // An expired session answers with a redirect to the login page
   private async send(method: string, body?: FormData) {
-    const response = await fetch(this.dataset.url!, { method, body, redirect: "manual" });
-    if (response.type !== "opaqueredirect" && response.status !== 403) return response;
-    this.notify(this.messages.signedOut);
+    const response = await adminRequest(this.dataset.url!, method, body);
+    if (!response) this.notify(this.messages.signedOut);
+    return response;
   }
 
   private setUpDelete() {

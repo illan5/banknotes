@@ -16,6 +16,12 @@ export const MAX_FRIEND_NAME = 60;
 export const MAX_DESCRIPTION = 1000;
 export const MIN_YEAR = 1600;
 
+// The name in its clean form, or null if it is empty or not valid
+export function parseFriendName(value: string): string | null {
+  const name = value.normalize("NFC").trim().replace(/\s+/g, " ");
+  return name && name.length <= MAX_FRIEND_NAME && !/[\p{Cc}<>]/u.test(name) ? name : null;
+}
+
 export function parseBanknote(
   form: FormData,
   currentYear = new Date().getUTCFullYear(),
@@ -42,8 +48,8 @@ export function parseBanknote(
   const year = yearText ? Number(yearText) : null;
   check("year", !yearText || (/^\d{4}$/.test(yearText) && year! >= MIN_YEAR && year! <= currentYear + 1));
 
-  const friendName = text("friend").replace(/\s+/g, " ");
-  check("friend", friendName.length <= MAX_FRIEND_NAME && !/[\p{Cc}<>]/u.test(friendName));
+  const friendName = parseFriendName(text("friend"));
+  check("friend", friendName !== null || !text("friend"));
   const description = text("description");
   check("description", description.length <= MAX_DESCRIPTION);
   const status = text("status");
@@ -56,7 +62,7 @@ export function parseBanknote(
       currencyCode,
       denomination,
       year,
-      friendName: friendName || null,
+      friendName,
       description: description || null,
       status: status as BanknoteInput["status"],
     },
