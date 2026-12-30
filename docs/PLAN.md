@@ -25,7 +25,8 @@ Estado: fases 0 y 1 hechas, web en billetesdelola.com, repo público en github.c
 - [x] (Claude) Inicio como `design/mock`
 - [x] (Claude) Ficha (giro con el dedo o clic, esquina doblada) y grupo de divisa
 - [x] (Claude) Pestaña "Amigos": tabla de amigos en la base de datos, y qué billetes trajo cada persona
-- [ ] (Claude) Pestaña "Sobre Lola"; (Tú) cambiar el texto inventado por la historia real antes de publicar
+- [x] (Claude) Pestaña "Sobre Lola"
+- [ ] (Tú) En "Sobre Lola", cambiar el texto inventado por la historia real antes de publicar
 - [x] (Claude) Tabla de divisas con banderas y mapa del mundo
 - [ ] (Claude) Cambio a euros diario, con enlace a ExchangeRate-API
 - [ ] Migraciones: primero `npx cf d1 migrations apply ID --local`; en producción, sin `--local`

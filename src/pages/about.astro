@@ -1,0 +1,49 @@
+---
+import CollectionProgress from "../components/CollectionProgress.astro";
+import { t } from "../i18n";
+import Layout from "../layouts/Layout.astro";
+import { getCollection } from "../lib/collection";
+
+const { groups, activeCurrencies } = await getCollection();
+const collected = groups.filter((group) => group.isActive).length;
+---
+
+<Layout title={t("nav.about")} section="about" rateDate={null}>
+  <article>
+    <h1>{t("about.title")}</h1>
+    <p>{t("about.start")}</p>
+    <p>{t("about.tradition")}</p>
+    <p><a href="/friends">{t("about.friends")}</a></p>
+    <h2>{t("about.planTitle")}</h2>
+    <p>{t("about.plan")}</p>
+    <p class="hand">{t("about.signature")}</p>
+    <CollectionProgress {collected} active={activeCurrencies} />
+  </article>
+</Layout>
+
+<style>
+  article {
+    display: grid;
+    gap: 20px;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: clamp(28px, 4vw, 52px) 0;
+    font-size: 19px;
+    line-height: 1.6;
+  }
+  h1 {
+    margin-bottom: 6px;
+  }
+  h2 {
+    margin-top: 18px;
+    font-size: 34px;
+  }
+  article a {
+    font-weight: 600;
+  }
+  .hand {
+    margin-bottom: 26px;
+    font-size: 46px;
+    justify-self: end;
+  }
+</style>

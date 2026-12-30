@@ -13,7 +13,7 @@ import { formatDate } from "../lib/format";
 
 interface Props {
   title?: string;
-  section: "collection" | "currencies" | "friends";
+  section: "collection" | "currencies" | "friends" | "about";
   rateDate: string | null;
 }
 const { title, section, rateDate } = Astro.props;
@@ -36,6 +36,7 @@ const current = (name: Props["section"]) => (section === name ? "page" : undefin
           <a href="/" aria-current={current("collection")}>{t("nav.collection")}</a>
           <a href="/currencies" aria-current={current("currencies")}>{t("nav.currencies")}</a>
           <a href="/friends" aria-current={current("friends")}>{t("nav.friends")}</a>
+          <a href="/about" aria-current={current("about")}>{t("nav.about")}</a>
         </nav>
       </header>
       <main><slot /></main>
@@ -66,7 +67,8 @@ const current = (name: Props["section"]) => (section === name ? "page" : undefin
   }
   nav {
     display: flex;
-    gap: 26px;
+    flex-wrap: wrap;
+    gap: 0 clamp(16px, 4.5vw, 26px);
     font-weight: 500;
   }
   nav a {
