@@ -74,4 +74,5 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - One phase at a time. Show a plan before writing code.
 - Ask before running anything that touches production: `cf deploy`, or
   `cf d1 migrations apply` WITHOUT `--local` (it targets the REMOTE database by default).
+- Releases: describe changes in `CHANGELOG.md`, then follow "Release and deploy" in `README.md`.
 - Before saying a phase is done: run `npx tsc --noEmit` and `npm run build`.

@@ -1,12 +1,15 @@
 {
   "name": "banknotes",
   "type": "module",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "deploy": "cf deploy",
+    "check": "tsc --noEmit",
+    "deploy": "npm run check && cf deploy",
     "generate-types": "cf workers types",
+    "migrate:local": "cf d1 migrations apply c6732702-7d42-4138-93ea-c431db328ec6 --local",
+    "migrate:production": "cf d1 migrations apply c6732702-7d42-4138-93ea-c431db328ec6",
     "seed:local": "node scripts/seed-local.mjs",
     "backup": "node scripts/backup.mjs"
   },

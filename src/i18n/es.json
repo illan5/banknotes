@@ -187,5 +187,6 @@
   "portrait.choices": "Elige cuál se publica",
   "portrait.isPublic": "Publicada",
   "group.next": "Pasar al siguiente billete",
-  "about.adminLink": "Administrar la colección"
+  "about.adminLink": "Administrar la colección",
+  "footer.version": "Versión {version}"
 }

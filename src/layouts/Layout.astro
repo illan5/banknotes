@@ -1,4 +1,5 @@
 ---
+import { version } from "../../package.json";
 import { t } from "../i18n";
 import { formatDate } from "../lib/format";
 import Base from "./Base.astro";
@@ -20,14 +21,21 @@ const current = (name: Props["section"]) => (section === name ? "page" : undefin
     <a href="/about" aria-current={current("about")}>{t("nav.about")}</a>
   </Fragment>
   <slot />
-  {
-    rateDate && (
-      <footer slot="footer">
-        {t("footer.ratesFrom", { date: formatDate(rateDate) })}{" "}
-        <a href="https://www.exchangerate-api.com">ExchangeRate-API</a>.
-      </footer>
-    )
-  }
+  <footer slot="footer">
+    {
+      rateDate && (
+        <p>
+          {t("footer.ratesFrom", { date: formatDate(rateDate) })}{" "}
+          <a href="https://www.exchangerate-api.com">ExchangeRate-API</a>.
+        </p>
+      )
+    }
+    <p>
+      <a href="https://github.com/illan5/banknotes/blob/main/CHANGELOG.md">
+        {t("footer.version", { version })}
+      </a>
+    </p>
+  </footer>
 </Base>
 
 <style>
@@ -35,5 +43,8 @@ const current = (name: Props["section"]) => (section === name ? "page" : undefin
     padding-top: 60px;
     font-size: 15px;
     text-align: center;
+  }
+  p + p {
+    margin-top: 6px;
   }
 </style>

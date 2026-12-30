@@ -1,0 +1,31 @@
+# Changelog
+
+What changes in each version of [billetesdelola.com](https://billetesdelola.com).
+Versions follow [semantic versioning](https://semver.org): the second number goes up with new
+features, the third with fixes.
+
+## Unreleased
+
+## 1.0.0 - 2026-12-30
+
+First public version.
+
+### The collection
+
+- Banknotes on a wooden table, in piles by currency. Swipe to turn one over or to go through a pile.
+- A page for each banknote, with its story, its value in euros and who brought it.
+- Every currency in use, with flags, a world map that names each country, and a search.
+- Progress shown as wooden blocks in a tray.
+- Pages about Lola and about the friends who brought the banknotes.
+- Exchange rates updated every day.
+- Preview image when a link is shared.
+- Version number at the bottom of every page, with a link to these notes.
+
+### The admin panel
+
+- Add, edit, publish and delete banknotes from a phone, cropping each photo by its four corners.
+- Fill in the details with Claude, which recognises the banknote and looks it up on the web.
+- Personal links for friends to send their portrait. Each one becomes an engraving, and an admin
+  chooses whether to publish the engraving or the original.
+- Sign-in with Cloudflare Access.
+- Backup of the database and the photos with `npm run backup`.

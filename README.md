@@ -130,13 +130,31 @@ You need Node 22.23.4 or later.
 
 ```bash
 npm install
-npx cf d1 migrations apply c6732702-7d42-4138-93ea-c431db328ec6 --local
+npm run migrate:local
 npm run seed:local   # invented banknotes, local database only
 npm run dev
 ```
 
 The two AI features call real services: Claude needs an `ANTHROPIC_API_KEY` in `.dev.vars`, and the
 engravings need a Cloudflare account (`npx cf auth login`).
+
+## Release and deploy
+
+Deploys are manual, from a computer signed in with `npx cf auth login`. Pushing to GitHub does not
+deploy anything.
+
+```bash
+# 1. Describe the changes in CHANGELOG.md, under a heading with the new version, and commit
+npm version minor            # 2. new number, commit and tag (use "patch" for fixes)
+git push --follow-tags       # 3. publish the code and the tag
+npm run migrate:production   # 4. only if there are new files in migrations/
+npm run deploy               # 5. check types, build and publish
+```
+
+If a deploy goes wrong, go back to the previous one in the Cloudflare dashboard: Workers & Pages →
+`banknotes` → Deployments → Rollback. It restores the code, not the database.
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 <details>
 <summary>Project structure</summary>
