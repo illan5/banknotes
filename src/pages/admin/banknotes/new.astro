@@ -1,0 +1,292 @@
+---
+import { t } from "../../../i18n";
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import { getFormOptions } from "../../../lib/admin";
+import { MAX_DESCRIPTION, MAX_FRIEND_NAME, MIN_YEAR } from "../../../lib/banknote-input";
+import { formatCountry } from "../../../lib/format";
+
+const options = await getFormOptions();
+const byLabel = <T extends { label: string }>(a: T, b: T) => a.label.localeCompare(b.label, "es");
+const countries = options.countries
+  .map((country) => ({ ...country, label: formatCountry(country.code) }))
+  .sort(byLabel);
+const currencies = options.currencies
+  .map(({ code, name }) => ({ code, label: `${name} (${code})` }))
+  .sort(byLabel);
+
+const CORNERS = [
+  t("editor.cornerTopLeft"),
+  t("editor.cornerTopRight"),
+  t("editor.cornerBottomRight"),
+  t("editor.cornerBottomLeft"),
+];
+const messages = {
+  frontTitle: t("editor.frontTitle"),
+  frontText: t("editor.frontText"),
+  backTitle: t("editor.backTitle"),
+  backText: t("editor.backText"),
+  cropFront: t("editor.cropFront"),
+  cropBack: t("editor.cropBack"),
+  badPhoto: t("editor.badPhoto"),
+  badCorners: t("editor.badCorners"),
+  invalid: t("editor.invalid"),
+  failed: t("editor.failed"),
+  signedOut: t("editor.signedOut"),
+  change: t("editor.change"),
+};
+---
+
+<AdminLayout title={t("admin.add")}>
+  <a class="back" href="/admin">{t("editor.backToList")}</a>
+  <banknote-editor data-messages={JSON.stringify(messages)}>
+    <p class="notice" role="alert" hidden></p>
+
+    <section data-step="pick">
+      <h1 tabindex="-1" data-pick-title>{t("editor.frontTitle")}</h1>
+      <p data-pick-text>{t("editor.frontText")}</p>
+      <input type="file" accept="image/*" capture="environment" data-file="camera" hidden />
+      <input type="file" accept="image/*" data-file="gallery" hidden />
+      <div class="actions">
+        <button type="button" class="button" data-open="camera">{t("editor.takePhoto")}</button>
+        <button type="button" class="button plain" data-open="gallery">{t("editor.choosePhoto")}</button>
+        <button type="button" class="button plain" data-skip hidden>{t("editor.skipBack")}</button>
+      </div>
+    </section>
+
+    <section data-step="crop" hidden>
+      <h1 tabindex="-1" data-crop-title></h1>
+      <p>{t("editor.cropText")}</p>
+      <div class="stage">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path data-shade fill-rule="evenodd" fill="#1a0d04" opacity="0.55"></path>
+          <path data-outline fill="none" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
+        </svg>
+        {CORNERS.map((label) => <button type="button" class="corner" aria-label={label} />)}
+      </div>
+      <div class="actions">
+        <button type="button" class="button" data-crop>{t("editor.crop")}</button>
+        <button type="button" class="button plain" data-rotate>{t("editor.rotate")}</button>
+        <button type="button" class="button plain" data-retake>{t("editor.retake")}</button>
+      </div>
+    </section>
+
+    <section data-step="details" hidden>
+      <h1 tabindex="-1">{t("editor.detailsTitle")}</h1>
+      <div class="shots">
+        <figure data-shot="front">
+          <img alt={t("banknote.front")} />
+          <figcaption>
+            {t("banknote.front")}
+            <button type="button" class="link" data-redo="front">{t("editor.change")}</button>
+          </figcaption>
+        </figure>
+        <figure data-shot="back">
+          <img alt={t("banknote.back")} hidden />
+          <figcaption>
+            {t("banknote.back")}
+            <button type="button" class="link" data-redo="back">{t("editor.add")}</button>
+          </figcaption>
+        </figure>
+      </div>
+      <form>
+        <label class="wide">
+          {t("editor.country")}
+          <select name="country" required>
+            <option value="">{t("editor.choose")}</option>
+            {countries.map(({ code, currencyCode, label }) => (
+              <option value={code} data-currency={currencyCode}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label class="wide">
+          {t("banknote.currency")}
+          <select name="currency" required>
+            <option value="">{t("editor.choose")}</option>
+            {currencies.map(({ code, label }) => <option value={code}>{label}</option>)}
+          </select>
+        </label>
+        <label>
+          {t("banknote.value")}
+          <input name="denomination" type="number" inputmode="decimal" min="0.001" step="any" required />
+        </label>
+        <label>
+          {t("banknote.year")}
+          <input
+            name="year"
+            type="number"
+            inputmode="numeric"
+            min={MIN_YEAR}
+            max={new Date().getUTCFullYear() + 1}
+          />
+        </label>
+        <label class="wide">
+          {t("editor.friend")}
+          <input name="friend" list="friends" maxlength={MAX_FRIEND_NAME} autocomplete="off" />
+          <small>{t("editor.friendHint")}</small>
+        </label>
+        <datalist id="friends">
+          {options.friends.map((name) => <option value={name} />)}
+        </datalist>
+        <label class="wide">
+          {t("editor.description")}
+          <textarea name="description" rows="4" maxlength={MAX_DESCRIPTION}></textarea>
+        </label>
+        <div class="actions wide">
+          <button class="button" name="status" value="published">{t("editor.publish")}</button>
+          <button class="button plain" name="status" value="draft">{t("editor.saveDraft")}</button>
+        </div>
+        <p class="wide" role="status" data-saving hidden>{t("editor.saving")}</p>
+      </form>
+    </section>
+  </banknote-editor>
+</AdminLayout>
+
+<script>
+  import "../../../scripts/banknote-editor";
+</script>
+
+<style>
+  banknote-editor {
+    display: block;
+    max-width: 640px;
+    margin: 0 auto;
+    padding-top: 14px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  h1 {
+    margin-bottom: 8px;
+    font-size: clamp(34px, 5vw, 46px);
+    outline: none;
+  }
+  .notice {
+    margin-bottom: 18px;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--light);
+    font-weight: 500;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+  }
+  .actions .button {
+    flex: 1 1 200px;
+  }
+  .plain {
+    background: none;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .plain:hover {
+    background: none;
+    color: var(--red);
+  }
+  .button:disabled {
+    cursor: progress;
+    opacity: 0.6;
+  }
+  .stage {
+    position: relative;
+    width: fit-content;
+    max-width: 100%;
+    margin: 22px auto 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stage :global(canvas) {
+    display: block;
+    max-width: 100%;
+    max-height: 66vh;
+  }
+  .stage svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .corner {
+    position: absolute;
+    width: 48px;
+    height: 48px;
+    margin: -24px 0 0 -24px;
+    padding: 0;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: rgb(122 16 48 / 0.15);
+    cursor: grab;
+    touch-action: none;
+  }
+  .shots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: end;
+    margin: 20px 0 28px;
+  }
+  figure {
+    margin: 0;
+  }
+  figure img {
+    display: block;
+    width: 100%;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.45)) drop-shadow(3px 8px 7px rgb(40 20 5 / 0.4));
+  }
+  figcaption {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-top: 10px;
+  }
+  .link {
+    min-height: 32px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 16px;
+  }
+  .wide {
+    grid-column: 1 / -1;
+  }
+  label {
+    font-weight: 500;
+  }
+  small {
+    display: block;
+    margin-top: 5px;
+    font-size: 15px;
+    font-weight: 400;
+  }
+  input,
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 6px;
+    padding: 10px 14px;
+    border: 1.5px solid #432b16;
+    border-radius: 0;
+    background: rgb(255 244 220 / 0.74);
+    color: var(--ink);
+    font: 16px/1.4 "Work Sans", system-ui, sans-serif;
+  }
+  [aria-invalid="true"] {
+    border: 2.5px solid var(--red);
+  }
+  form .actions {
+    margin-top: 4px;
+  }
+</style>

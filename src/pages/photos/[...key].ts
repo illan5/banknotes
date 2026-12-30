@@ -11,7 +11,7 @@ export const GET: APIRoute = async ({ params }) => {
 
   return new Response(photo.body, {
     headers: {
-      "Content-Type": "image/webp",
+      "Content-Type": key.endsWith(".jpg") ? "image/jpeg" : "image/webp",
       "Cache-Control": "public, max-age=31536000, immutable",
       "X-Content-Type-Options": "nosniff",
       ETag: photo.httpEtag,
