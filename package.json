@@ -7,7 +7,8 @@
     "build": "astro build",
     "deploy": "cf deploy",
     "generate-types": "cf workers types",
-    "seed:local": "node scripts/seed-local.mjs"
+    "seed:local": "node scripts/seed-local.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

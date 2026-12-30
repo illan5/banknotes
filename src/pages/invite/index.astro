@@ -5,7 +5,6 @@ import { t } from "../../i18n";
 import Layout from "../../layouts/Layout.astro";
 
 Astro.response.headers.set("Cache-Control", "private, no-store");
-Astro.response.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
 Astro.response.headers.set("Referrer-Policy", "same-origin");
 Astro.response.headers.set("X-Robots-Tag", "noindex");
 ---

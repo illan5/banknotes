@@ -217,16 +217,10 @@ class BanknoteEditor extends HTMLElement {
     });
   }
 
-  // Fills in the empty fields only, so it never replaces what somebody has written
+  // Replaces what the form has. A field without a suggestion stays as it was.
   private async suggest() {
-    const names = ["country", "currency", "denomination", "year", "description"];
-    const emptyFields = () =>
-      names
-        .map((name) => this.find<HTMLInputElement>(`form [name="${name}"]`))
-        .filter((field) => !field.value.trim());
     const status = this.find("[data-suggest-status]");
     const say = (message: string) => (status.textContent = this.messages[message]);
-    if (emptyFields().length === 0) return say("noEmptyFields");
 
     const button = this.find<HTMLButtonElement>("[data-suggest]");
     button.disabled = true;
@@ -248,11 +242,11 @@ class BanknoteEditor extends HTMLElement {
       };
       this.showSources(sources);
       let filled = 0;
-      for (const field of emptyFields()) {
-        const value = suggestion[field.name];
+      for (const name of ["country", "currency", "denomination", "year", "description"]) {
+        const value = suggestion[name];
         if (typeof value !== "string") continue;
-        field.value = value;
-        if (field.value) filled++;
+        this.find<HTMLInputElement>(`form [name="${name}"]`).value = value;
+        filled++;
       }
       if (filled > 0) this.hasChanges = true;
       say(filled > 0 ? "suggested" : "suggestedNothing");

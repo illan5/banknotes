@@ -59,13 +59,16 @@ Estado: fases 0 a 3 hechas, web en billetesdelola.com, repo público en github.c
 - [x] (Tú) La misma clave en `.dev.vars` para local. Nunca pegarla en el chat
 - [x] (Claude) `/admin/api/analyze` y botón "Rellenar con IA": reconoce el billete, busca en internet y cita las fuentes; si falla, el formulario se rellena a mano
 - [x] (Claude) Fecha de registro de cada billete (`created_at`); `year` es el año del diseño
-- [ ] Tras otro despliegue, comprobar que el secreto sigue funcionando
+- [x] Tras otro despliegue, comprobar que el secreto sigue funcionando
 
 ## Fase 6: revisión final de seguridad (el repo ya es público)
 - [ ] (Tú) Consultar con el asesor legal las normas de reproducción de billetes (no bloquea el resto)
-- [ ] `/admin` cerrado en incógnito; sin URLs `workers.dev` ni de preview
-- [ ] Una foto de `private/` no se puede abrir
-- [ ] `git log -p | grep "sk-ant"` no devuelve nada
-- [ ] Las fotos publicadas no llevan GPS
+- [x] `/admin` cerrado en incógnito; sin URLs `workers.dev` ni de preview
+- [x] Una foto de `private/` no se puede abrir
+- [x] `git log -p | grep "sk-ant"` no devuelve nada
+- [x] Las fotos publicadas no llevan GPS
 - [x] Escaneo de secretos y push protection activos en GitHub
-- [ ] Copia de seguridad de D1 y de las fotos
+- [x] (Claude) Cabeceras de seguridad en las páginas públicas
+- [x] (Claude) `npm run backup`: copia de D1 y de las fotos, fuera del repo
+- [ ] (Tú) Hacer la primera copia con `npm run backup` y repetirla de vez en cuando
+- [ ] Comprobar que la tarea diaria guarda los cambios a euros en producción
