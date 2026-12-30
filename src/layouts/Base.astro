@@ -15,9 +15,10 @@ interface Props {
   title?: string;
   siteName?: string;
   homeUrl?: string;
+  shareImage?: string; // path of a 1200 x 630 JPEG
 }
-const { title, siteName = t("site.title"), homeUrl = "/" } = Astro.props;
-const shareUrl = new URL(share, Astro.url.origin).href;
+const { title, siteName = t("site.title"), homeUrl = "/", shareImage = share } = Astro.props;
+const shareUrl = new URL(shareImage, Astro.url.origin).href;
 ---
 
 <!doctype html>
@@ -26,6 +27,10 @@ const shareUrl = new URL(share, Astro.url.origin).href;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={t("site.description")} />
+    <link rel="icon" href="/favicon-48.png" sizes="48x48" type="image/png" />
+    <link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <title>{title ? `${title} · ${siteName}` : siteName}</title>
     {/* The preview in WhatsApp and other apps, which need the full address of the image */}
     <meta property="og:type" content="website" />

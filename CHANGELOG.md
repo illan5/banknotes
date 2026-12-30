@@ -6,6 +6,8 @@ features, the third with fixes.
 
 ## Unreleased
 
+- An icon for the browser tab and for the home screen of phones: a banknote with a folded corner.
+- Sharing a banknote shows its own photo on the table, instead of the general image.
 - Safari: country and currency lists are easier to tap, and handwritten names are no longer cut off.
 - Clicking the lower left corner of a turned banknote opens its page instead of turning it back.
 

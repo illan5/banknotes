@@ -79,8 +79,8 @@ Estado: versión 1.0.0 publicada en billetesdelola.com, repo público en github.
 Sin migraciones ni datos nuevos. Un commit por bloque y un solo despliegue al final.
 - [x] 1.1 Safari: (Tú) activar "Permitir automatización remota" en Safari del Mac; (Claude) probar giro, montones, mapa, recorte de fotos y enlace de amigo, y corregir lo que falle
 - [ ] (Tú) Repasar con un iPhone prestado lo que se hace con el dedo: girar, pasar un montón y subir una foto
-- [ ] (Claude) 1.2 Icono de la web: pestaña del navegador y pantalla de inicio del móvil
-- [ ] (Claude) 1.3 Miniatura propia al compartir un billete: su foto sobre la mesa, en JPEG de 1200x630, con el binding de Cloudflare Images y en caché. Si falla, la imagen general. Solo billetes publicados
+- [x] (Claude) 1.2 Icono de la web: pestaña del navegador y pantalla de inicio del móvil
+- [x] (Claude) 1.3 Miniatura propia al compartir un billete: su foto sobre la mesa, en JPEG de 1200x630, con el binding de Cloudflare Images y en caché. Si falla, la imagen general. Solo billetes publicados
 - [ ] (Claude) 1.4 "El último en llegar" en la portada: una línea con enlace al billete publicado con el `created_at` más reciente
 - [ ] (Claude) Notas en `CHANGELOG.md`, `npm version minor` y etiqueta
 - [ ] Desplegar y comprobar: miniatura en WhatsApp, icono en el móvil y versión en el pie

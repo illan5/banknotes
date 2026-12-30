@@ -20,6 +20,8 @@ export default defineConfig({
       PHOTOS: bindings.r2({ name: "banknotes-photos" }),
       // Portrait drawings. It has no local version: `npm run dev` calls the real service.
       AI: bindings.ai({ dev: { remote: true } }),
+      // Previews of shared banknotes. The local version cannot draw, so this is the real one too.
+      IMAGES: bindings.images({ dev: { remote: true } }),
       // The value is set with `cf workers secrets update`, and in .dev.vars for local use
       ANTHROPIC_API_KEY: bindings.secret(),
     },

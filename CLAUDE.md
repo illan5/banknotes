@@ -19,8 +19,8 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - UI text in Spanish for now, never hardcoded: `src/i18n/es.json`.
 - Spanish has no URL prefix; future languages use one (`/en/...`).
 - Names: Worker `banknotes`, D1 `banknotes-db`, R2 `banknotes-photos`.
-  Bindings `DB`, `PHOTOS`, `AI`, `ANTHROPIC_API_KEY`.
-- Routes: `/`, `/banknotes/[id]`, `/currencies`, `/currencies/[code]`, `/friends`, `/about`, `/invite`, `/admin`,
+  Bindings `DB`, `PHOTOS`, `AI`, `IMAGES`, `ANTHROPIC_API_KEY`.
+- Routes: `/`, `/banknotes/[id]`, `/banknotes/[id]/share.jpg`, `/currencies`, `/currencies/[code]`, `/friends`, `/about`, `/invite`, `/admin`,
   `/admin/api/*`, `/photos/[...key]`.
 
 # Data

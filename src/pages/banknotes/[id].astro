@@ -12,6 +12,10 @@ const { note, group, rateDate } = found;
 const country = formatCountry(note.countryCode);
 const value = formatDenomination(note.denomination, group.code);
 const currency = `${group.name} (${group.code})`;
+// The key changes with the photo, so apps do not keep showing an old one
+const shareImage = note.frontPhotoKey
+  ? `/banknotes/${note.id}/share.jpg?v=${note.frontPhotoKey.split("/").at(-1)!.slice(0, 8)}`
+  : undefined;
 const others = group.banknotes.length - 1;
 
 const facts = [
@@ -25,7 +29,7 @@ const facts = [
 ].filter(({ detail }) => detail !== null);
 ---
 
-<Layout title={t("banknote.title", { country, value })} section="collection" {rateDate}>
+<Layout title={t("banknote.title", { country, value })} section="collection" {rateDate} {shareImage}>
   <a class="back" href="/">{t("home.back")}</a>
   <div class="detail">
     <FlipBanknote {note} />

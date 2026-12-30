@@ -8,12 +8,13 @@ interface Props {
   title?: string;
   section?: "collection" | "currencies" | "friends" | "about";
   rateDate: string | null;
+  shareImage?: string;
 }
-const { title, section, rateDate } = Astro.props;
+const { title, section, rateDate, shareImage } = Astro.props;
 const current = (name: Props["section"]) => (section === name ? "page" : undefined);
 ---
 
-<Base {title}>
+<Base {title} {shareImage}>
   <Fragment slot="nav">
     <a href="/" aria-current={current("collection")}>{t("nav.collection")}</a>
     <a href="/currencies" aria-current={current("currencies")}>{t("nav.currencies")}</a>
