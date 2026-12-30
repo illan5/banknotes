@@ -6,14 +6,19 @@
     "dev": "astro dev",
     "build": "astro build",
     "deploy": "cf deploy",
-    "generate-types": "cf workers types"
+    "generate-types": "cf workers types",
+    "seed:local": "node scripts/seed-local.mjs"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.1",
+    "@fontsource/caveat": "^6.0.1",
+    "@fontsource/rozha-one": "^6.0.0",
+    "@fontsource/work-sans": "^6.0.1",
     "astro": "^7.5.5"
   },
   "devDependencies": {
     "cf": "^1.4.0",
+    "sharp": "^0.35.6",
     "typescript": "^7.1.2"
   }
 }

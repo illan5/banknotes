@@ -1,0 +1,44 @@
+---
+import { t } from "../i18n";
+import type { Banknote } from "../lib/collection";
+import { formatDenomination } from "../lib/format";
+
+interface Props {
+  note: Banknote;
+  loading?: "eager" | "lazy";
+  isMini?: boolean;
+}
+const { note, loading = "lazy", isMini = false } = Astro.props;
+const value = formatDenomination(note.denomination, note.currencyCode);
+---
+
+{
+  note.frontPhotoKey ? (
+    <img src={`/photos/${note.frontPhotoKey}`} alt={t("banknote.frontAlt", { value })} {loading} class:list={{ mini: isMini }} />
+  ) : (
+    <span class:list={["missing", { mini: isMini }]}>{t("banknote.noPhoto")}</span>
+  )
+}
+
+<style>
+  img,
+  .missing {
+    display: block;
+    width: 100%;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.45)) drop-shadow(5px 14px 11px rgb(40 20 5 / 0.42));
+  }
+  .mini {
+    font-size: 11px;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(1px 3px 3px rgb(40 20 5 / 0.35));
+  }
+  img {
+    height: 100%;
+    object-fit: contain;
+  }
+  .missing {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 340 / 160;
+    background: var(--light);
+  }
+</style>

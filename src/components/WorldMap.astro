@@ -1,0 +1,108 @@
+---
+import map from "../assets/world-map.json";
+import { t } from "../i18n";
+import { groupUrl, type Currency } from "../lib/collection";
+import { formatCountry, formatList } from "../lib/format";
+
+interface Props {
+  currencies: Currency[];
+}
+
+// Country -> collected currencies used there
+const collected = new Map<string, Currency[]>();
+for (const currency of Astro.props.currencies) {
+  if (!currency.group) continue;
+  for (const country of currency.countryCodes) {
+    collected.set(country, [...(collected.get(country) ?? []), currency]);
+  }
+}
+
+// Inks of an old atlas; each currency keeps the same one everywhere
+const INKS = ["#b8321f", "#14806a", "#e09a12", "#2463a8", "#96337a", "#5f8a1c"];
+const inks = new Map(
+  Astro.props.currencies.filter((c) => c.group).map((c, i) => [c.code, INKS[i % INKS.length]]),
+);
+
+const countries = map.countries.map((shape) => {
+  const found = collected.get(shape.code);
+  return {
+    ...shape,
+    ink: found && inks.get(found[0].code),
+    href: found && groupUrl(found[0].group!),
+    title:
+      found &&
+      t("currencies.mapCollected", {
+        country: formatCountry(shape.code),
+        currencies: formatList(found.map((currency) => currency.name)),
+      }),
+  };
+});
+---
+
+<figure>
+  {/* The table below says the same in text, so the map is skipped by screen readers */}
+  <svg viewBox={`0 0 ${map.width} ${map.height}`} aria-hidden="true">
+    {
+      countries.map(
+        ({ d, dot, href }) =>
+          !href && (
+            <>
+              {d && <path d={d} />}
+              {dot && <circle cx={dot[0]} cy={dot[1]} r="1.6" />}
+            </>
+          ),
+      )
+    }
+    {
+      countries.map(
+        ({ d, dot, ink, href, title }) =>
+          href && (
+            <a href={href} tabindex="-1" style={`fill: ${ink}`}>
+              <title>{title}</title>
+              {d && <path d={d} />}
+              {dot && <circle cx={dot[0]} cy={dot[1]} r="3" />}
+            </a>
+          ),
+      )
+    }
+  </svg>
+  <figcaption>{t("currencies.map")}</figcaption>
+</figure>
+
+<style>
+  figure {
+    margin: 0;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  /* Missing countries: only burnt into the wood */
+  path,
+  circle {
+    fill: rgb(62 32 12 / 0.17);
+    stroke: rgb(62 32 12 / 0.5);
+    stroke-width: 0.5;
+    stroke-linejoin: round;
+  }
+  /* Collected countries: painted, with the grain showing through */
+  a path,
+  a circle {
+    fill: inherit;
+    fill-opacity: 0.88;
+    stroke: rgb(42 24 11 / 0.8);
+    transition: fill-opacity 0.2s;
+  }
+  a:hover path,
+  a:hover circle {
+    fill-opacity: 1;
+    stroke-width: 1.2;
+  }
+  figcaption {
+    margin-top: 14px;
+    font-size: 15px;
+    text-align: center;
+  }
+</style>

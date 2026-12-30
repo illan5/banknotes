@@ -1,0 +1,30 @@
+---
+import flags from "../assets/flags.json";
+
+interface Props {
+  code: string;
+}
+const index = flags.codes.indexOf(Astro.props.code);
+const column = index % flags.columns;
+const row = Math.floor(index / flags.columns);
+const position = `${(column / (flags.columns - 1)) * 100}% ${(row / (flags.rows - 1)) * 100}%`;
+---
+
+{index >= 0 && <span class="flag" style={`background-position: ${position}`} aria-hidden="true" />}
+
+<style define:vars={{ sheet: `${flags.columns * 100}% ${flags.rows * 100}%` }}>
+  /* Aged cloth: muted colours, a slight tilt and a small shadow on the table */
+  .flag {
+    display: inline-block;
+    flex: none;
+    width: 36px;
+    aspect-ratio: 72 / 48;
+    background-image: url("../assets/flags.webp");
+    background-size: var(--sheet);
+    filter: sepia(0.38) saturate(0.85) contrast(0.95) drop-shadow(0 1px 1px rgb(40 20 5 / 0.55));
+    transform: rotate(-2deg);
+  }
+  .flag:nth-child(even) {
+    transform: rotate(2.5deg);
+  }
+</style>

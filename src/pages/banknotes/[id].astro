@@ -1,0 +1,105 @@
+---
+import FlipBanknote from "../../components/FlipBanknote.astro";
+import { t } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+import { getBanknote } from "../../lib/collection";
+import { formatCountry, formatDenomination, formatEuros } from "../../lib/format";
+
+const found = await getBanknote(Astro.params.id!);
+if (!found) return Astro.rewrite("/404");
+
+const { note, group, rateDate } = found;
+const country = formatCountry(note.countryCode);
+const value = formatDenomination(note.denomination, group.code);
+const currency = `${group.name} (${group.code})`;
+const others = group.banknotes.length - 1;
+
+const facts = [
+  { term: t("banknote.value"), detail: value },
+  { term: t("banknote.euros"), detail: note.euros === null ? null : formatEuros(note.euros) },
+  {
+    term: t("banknote.currency"),
+    detail: group.isActive ? currency : t("banknote.historical", { currency }),
+  },
+  { term: t("banknote.year"), detail: note.year },
+].filter(({ detail }) => detail !== null);
+---
+
+<Layout title={t("banknote.title", { country, value })} section="collection" {rateDate}>
+  <a class="back" href="/">{t("home.back")}</a>
+  <div class="detail">
+    <FlipBanknote {note} />
+    <div>
+      <div class="head">
+        <h1>{country}</h1>
+        {
+          note.friend && (
+            <a class="hand" href={`/friends#friend-${note.friend.id}`}>
+              {t("group.from", { people: note.friend.name })}
+            </a>
+          )
+        }
+      </div>
+      <dl>
+        {
+          facts.map(({ term, detail }) => (
+            <>
+              <dt>{term}</dt>
+              <dd>{detail}</dd>
+            </>
+          ))
+        }
+      </dl>
+      {note.description && <p>{note.description}</p>}
+      {
+        others > 0 && (
+          <p class="more">
+            <a href={`/currencies/${group.code}`}>
+              {others === 1 ? t("banknote.seeOther") : t("banknote.seeOthers", { count: others })}
+            </a>
+          </p>
+        )
+      }
+    </div>
+  </div>
+</Layout>
+
+<style>
+  .detail {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 36px 72px;
+    align-items: center;
+    padding-top: 36px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 24px;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  h1 {
+    font-size: clamp(38px, 4.6vw, 56px);
+  }
+  dl {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 7px 14px;
+    margin: 22px 0;
+  }
+  dd {
+    margin: 0;
+    font-weight: 500;
+  }
+  .more {
+    margin-top: 20px;
+    font-weight: 600;
+  }
+  @media (max-width: 760px) {
+    .detail {
+      grid-template-columns: minmax(0, 1fr);
+      padding-top: 26px;
+    }
+  }
+</style>

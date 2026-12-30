@@ -1,0 +1,111 @@
+---
+import BanknotePhoto from "../components/BanknotePhoto.astro";
+import { plural, t } from "../i18n";
+import Layout from "../layouts/Layout.astro";
+import { getFriends } from "../lib/collection";
+import { formatCountry, formatDenomination } from "../lib/format";
+
+const { friends, rateDate } = await getFriends();
+const TILTS = [-4, 3, -2, 4, -3];
+---
+
+<Layout title={t("friends.title")} section="friends" {rateDate}>
+  <div class="intro">
+    <h1>{t("friends.title")}</h1>
+    <p>{friends.length > 0 ? t("friends.intro") : t("friends.empty")}</p>
+  </div>
+  {
+    friends.map((friend) => (
+      <section id={`friend-${friend.id}`}>
+        <div class="who">
+          <h2 class="hand">{friend.name}</h2>
+          <p>{plural("friends.count", friend.banknotes.length)}</p>
+        </div>
+        <ul>
+          {friend.banknotes.map((note) => (
+            <li>
+              <a href={`/banknotes/${note.id}`}>
+                <span class="photo" style={`--tilt: ${TILTS[note.id % TILTS.length]}deg`}>
+                  <BanknotePhoto {note} isMini />
+                </span>
+                <strong>{formatCountry(note.countryCode)}</strong>
+                <span>
+                  {formatDenomination(note.denomination, note.currencyCode)}
+                  {note.year !== null && `, ${note.year}`}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</Layout>
+
+<style>
+  .intro {
+    display: grid;
+    gap: 12px;
+    padding: clamp(28px, 4vw, 52px) 0 clamp(20px, 3vw, 36px);
+    font-size: 18px;
+  }
+  section {
+    display: grid;
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 20px 40px;
+    align-items: center;
+    padding: 30px 0;
+    border-top: 1px solid rgb(42 24 11 / 0.35);
+    box-shadow: 0 -1px 0 rgb(255 240 210 / 0.3);
+    scroll-margin-top: 12px;
+  }
+  .who h2 {
+    width: fit-content;
+    font-size: 44px;
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px 36px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    flex: 0 1 210px;
+  }
+  li a {
+    display: grid;
+    text-align: center;
+    text-decoration: none;
+  }
+  .photo {
+    display: block;
+    aspect-ratio: 340 / 160;
+    margin-bottom: 14px;
+    transform: rotate(var(--tilt));
+    transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.3, 1);
+  }
+  @media (hover: hover) {
+    li a:hover .photo {
+      transform: translateY(-4px) rotate(0deg);
+    }
+  }
+  @media (max-width: 700px) {
+    section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .who {
+      display: flex;
+      gap: 16px;
+      align-items: baseline;
+    }
+    ul {
+      gap: 26px 20px;
+    }
+    li {
+      flex-basis: calc(50% - 10px);
+      font-size: 15px;
+    }
+  }
+</style>

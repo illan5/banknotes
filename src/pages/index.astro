@@ -1,15 +1,42 @@
 ---
-import t from "../i18n/es.json";
+import CollectionProgress from "../components/CollectionProgress.astro";
+import CurrencyPile from "../components/CurrencyPile.astro";
+import { t } from "../i18n";
+import Layout from "../layouts/Layout.astro";
+import { getCollection } from "../lib/collection";
+
+const { groups, activeCurrencies, rateDate } = await getCollection();
+const collected = groups.filter((group) => group.isActive).length;
 ---
 
-<!doctype html>
-<html lang="es">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{t["site.title"]}</title>
-  </head>
-  <body>
-    <h1>{t["home.heading"]}</h1>
-  </body>
-</html>
+<Layout section="collection" {rateDate}>
+  <div class="hero">
+    <h1>{t("home.heading")}</h1>
+    <CollectionProgress {collected} active={activeCurrencies} />
+  </div>
+  {groups.length === 0 && <p class="empty">{t("home.empty")}</p>}
+  <div class="table">
+    {groups.map((group, i) => <CurrencyPile {group} loading={i < 3 ? "eager" : "lazy"} />)}
+  </div>
+</Layout>
+
+<style>
+  .hero {
+    display: grid;
+    gap: clamp(24px, 3vw, 38px);
+    padding: clamp(28px, 4vw, 52px) 0 clamp(36px, 4vw, 60px);
+  }
+  .hero h1 {
+    max-width: 960px;
+  }
+  .empty {
+    font-size: 18px;
+    text-align: center;
+  }
+  .table {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 52px 44px;
+  }
+</style>

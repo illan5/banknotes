@@ -1,0 +1,82 @@
+---
+import BanknotePhoto from "../../components/BanknotePhoto.astro";
+import { t } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+import { getCurrencyGroup } from "../../lib/collection";
+import { formatCountry, formatDenomination, formatEuros, formatList } from "../../lib/format";
+
+const found = await getCurrencyGroup(Astro.params.code!);
+if (!found) return Astro.rewrite("/404");
+
+const { group, rateDate } = found;
+const countries = [...new Set(group.banknotes.map((note) => formatCountry(note.countryCode)))];
+const TILTS = [-3, 2.5, -1.5, 3];
+---
+
+<Layout title={group.name} section="collection" {rateDate}>
+  <a class="back" href="/">{t("home.back")}</a>
+  <h1>{group.name}</h1>
+  <p>
+    {t("group.summary", { count: group.banknotes.length, countries: formatList(countries) })}{" "}
+    {group.euros !== null && <strong>{t("group.summaryTotal", { value: formatEuros(group.euros) })}</strong>}
+  </p>
+  <div class="spread">
+    {
+      group.banknotes.map((note) => (
+        <a href={`/banknotes/${note.id}`}>
+          <span class="photo" style={`transform: rotate(${TILTS[note.id % TILTS.length]}deg)`}>
+            <BanknotePhoto {note} loading="eager" />
+          </span>
+          <span class="row">
+            <span>
+              <h2>{formatDenomination(note.denomination, group.code)}</h2>
+              <p>
+                {note.year}{note.year !== null && note.euros !== null && ", "}
+                {note.euros !== null && <strong>{formatEuros(note.euros)}</strong>}
+              </p>
+            </span>
+            {note.friend && <p class="hand">{t("group.from", { people: note.friend.name })}</p>}
+          </span>
+        </a>
+      ))
+    }
+  </div>
+</Layout>
+
+<style>
+  h1 {
+    margin: 14px 0 10px;
+    font-size: clamp(36px, 5vw, 58px);
+  }
+  .spread {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 48px 56px;
+    padding-top: 44px;
+  }
+  .spread a {
+    flex: 0 1 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .photo {
+    display: block;
+    aspect-ratio: 340 / 160;
+  }
+  .row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  h2 {
+    font-size: 25px;
+  }
+  .hand {
+    flex: none;
+  }
+</style>

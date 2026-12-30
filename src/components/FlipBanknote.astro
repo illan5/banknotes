@@ -1,0 +1,220 @@
+---
+import { t } from "../i18n";
+import type { Banknote } from "../lib/collection";
+import { formatDenomination } from "../lib/format";
+import BanknotePhoto from "./BanknotePhoto.astro";
+
+interface Props {
+  note: Banknote;
+}
+const { note } = Astro.props;
+const value = formatDenomination(note.denomination, note.currencyCode);
+const { frontPhotoKey: front, backPhotoKey: back } = note;
+---
+
+{
+  front && back ? (
+    <flip-banknote data-front={t("banknote.front")} data-back={t("banknote.back")}>
+      <button class="flip nudge" type="button" aria-label={t("banknote.flip")} aria-describedby="side">
+        <span class="face">
+          <span class="paper">
+            <img src={`/photos/${front}`} alt={t("banknote.frontAlt", { value })} draggable="false" />
+            <span class="corner" />
+          </span>
+        </span>
+        <span class="face back">
+          <span class="paper">
+            <img src={`/photos/${back}`} alt={t("banknote.backAlt", { value })} draggable="false" />
+            <span class="corner" />
+          </span>
+        </span>
+      </button>
+      <p id="side" aria-live="polite">{t("banknote.front")}</p>
+    </flip-banknote>
+  ) : (
+    <div class="still">
+      <BanknotePhoto {note} loading="eager" />
+    </div>
+  )
+}
+
+<script>
+  const DRAG_START = 8; // px before a touch counts as a swipe
+
+  class FlipBanknote extends HTMLElement {
+    connectedCallback() {
+      const button = this.querySelector("button")!;
+      const side = this.querySelector("p")!;
+      let angle = 0;
+      let start: { x: number; y: number; time: number } | null = null;
+      let isDragging = false;
+      let skipClick = false;
+
+      const show = (degrees: number) => button.style.setProperty("--angle", `${degrees}deg`);
+      const settle = (degrees: number) => {
+        angle = degrees;
+        button.classList.remove("dragging");
+        show(angle);
+        const label = (angle / 180) % 2 === 0 ? this.dataset.front! : this.dataset.back!;
+        if (side.textContent !== label) side.textContent = label;
+      };
+      const stopNudge = () => button.classList.remove("nudge");
+
+      button.addEventListener("animationend", stopNudge);
+      button.addEventListener("click", () => {
+        stopNudge();
+        if (!skipClick) settle(angle + 180);
+        skipClick = false;
+      });
+
+      // Swipe with a finger or pen; the mouse just clicks
+      button.addEventListener("pointerdown", (event) => {
+        skipClick = false;
+        if (event.pointerType === "mouse" || !event.isPrimary) return;
+        start = { x: event.clientX, y: event.clientY, time: event.timeStamp };
+      });
+      button.addEventListener("pointermove", (event) => {
+        if (!start || !event.isPrimary) return;
+        const dx = event.clientX - start.x;
+        if (!isDragging) {
+          if (Math.abs(dx) < DRAG_START || Math.abs(dx) < Math.abs(event.clientY - start.y)) return;
+          isDragging = true;
+          stopNudge();
+          button.setPointerCapture(event.pointerId);
+          button.classList.add("dragging");
+        }
+        const turn = Math.max(-1, Math.min(1, dx / (button.offsetWidth * 0.8)));
+        show(angle + turn * 180);
+      });
+      const finish = (event: PointerEvent, isCancelled: boolean) => {
+        if (!event.isPrimary) return;
+        if (start && isDragging) {
+          const dx = event.clientX - start.x;
+          const speed = Math.abs(dx) / Math.max(1, event.timeStamp - start.time);
+          const isTurned = Math.abs(dx) > button.offsetWidth * 0.25 || speed > 0.4;
+          settle(!isCancelled && isTurned ? angle + Math.sign(dx) * 180 : angle);
+          skipClick = true;
+        }
+        start = null;
+        isDragging = false;
+      };
+      button.addEventListener("pointerup", (event) => finish(event, false));
+      button.addEventListener("pointercancel", (event) => finish(event, true));
+    }
+  }
+  customElements.define("flip-banknote", FlipBanknote);
+</script>
+
+<style>
+  @property --fold {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+  }
+  flip-banknote {
+    display: grid;
+    gap: 26px;
+    justify-items: center;
+    perspective: 1300px;
+  }
+  .flip {
+    --angle: 0deg;
+    --fold: clamp(34px, 5vw, 46px);
+    display: grid;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    place-items: center;
+    touch-action: pan-y;
+    transform: rotateY(var(--angle)) rotate(-2deg);
+    transform-style: preserve-3d;
+    transition:
+      transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
+      --fold 0.3s ease-out;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+  .flip.dragging {
+    transition: none;
+  }
+  .face {
+    --shadow-x: 5px;
+    grid-area: 1 / 1;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .face.back {
+    --shadow-x: -5px;
+    transform: rotateY(180deg);
+  }
+  .paper {
+    display: block;
+    position: relative;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.45))
+      drop-shadow(var(--shadow-x) 14px 11px rgb(40 20 5 / 0.42));
+  }
+  .paper img {
+    display: block;
+    max-width: 100%;
+    max-height: 72vh;
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% calc(100% - var(--fold)),
+      calc(100% - var(--fold)) 100%,
+      0 100%
+    );
+  }
+  /* The underside of the paper, folded over the corner */
+  .corner {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--fold);
+    height: var(--fold);
+    filter: drop-shadow(-2px -2px 3px rgb(40 20 5 / 0.5));
+  }
+  .corner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #fffaf0 0%, #f1e6d0 28%, #d9c8a8 42%, #b7a27f 50%);
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  @media (hover: hover) {
+    .flip:hover {
+      --fold: clamp(60px, 7vw, 84px);
+    }
+  }
+  .flip:focus-visible {
+    --fold: clamp(60px, 7vw, 84px);
+  }
+  /* On touch screens the banknote moves once, hinting at the swipe */
+  @media (hover: none) {
+    .nudge {
+      animation: nudge 1.5s 0.9s ease-in-out;
+    }
+  }
+  @keyframes nudge {
+    30% {
+      --fold: 64px;
+      transform: rotateY(-32deg) rotate(-2deg);
+    }
+    65% {
+      --fold: 50px;
+      transform: rotateY(12deg) rotate(-2deg);
+    }
+  }
+  p {
+    color: var(--ink);
+    font-size: 15px;
+  }
+  .still {
+    transform: rotate(-2deg);
+  }
+</style>

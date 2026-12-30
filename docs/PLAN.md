@@ -1,28 +1,32 @@
 # Plan
 
-Estado: proyecto base creado. Siguiente: fase 0.
+Estado: fases 0 y 1 hechas, web en billetesdelola.com, repo público en github.com/illan5/banknotes. Siguiente: fase 2.
 
 **(Tú)** = lo haces a mano en una web. **(Claude)** = se lo pides a Claude en VS Code.
 
 ## Fase 0: arrancar en local
-- [ ] (Tú) Node 22.23.4 o superior y Git instalados
-- [ ] `npm install` y `npm run dev`: se ve "Cada billete me lo trajo alguien"
-- [ ] (Tú) Repo **privado** en GitHub y primer push
+- [x] (Tú) Node 22.23.4 o superior y Git instalados
+- [x] `npm install` y `npm run dev`: se ve "Cada billete me lo trajo alguien"
+- [x] (Tú) Repo **público** en GitHub y primer push
 
 ## Fase 1: Cloudflare, dominio y primer despliegue
-- [ ] (Tú) Cuenta de Cloudflare con email verificado
-- [ ] (Tú) 2FA en Cloudflare, GitHub y correo
-- [ ] (Tú) Comprar el dominio en Cloudflare
-- [ ] (Tú) Activar R2 en el panel (puede pedir tarjeta)
-- [ ] `npx cf auth login`
-- [ ] `npx cf d1 create --name banknotes-db --location-hint weur` (guardar el id)
-- [ ] `npx cf r2 buckets create --name banknotes-photos --location-hint weur`
-- [ ] (Claude) Completar `cloudflare.config.ts` con el dominio y el id
-- [ ] `npm run deploy` y abrir el dominio
+- [x] (Tú) Cuenta de Cloudflare con email verificado
+- [x] (Tú) 2FA en Cloudflare, GitHub y correo
+- [x] (Tú) Comprar el dominio en Cloudflare
+- [x] (Tú) Activar R2 en el panel (puede pedir tarjeta)
+- [x] `npx cf auth login`
+- [x] `npx cf d1 create --name banknotes-db --primary-location-hint weur` (id: `c6732702-7d42-4138-93ea-c431db328ec6`)
+- [x] `npx cf r2 buckets create --name banknotes-photos --location-hint weur`
+- [x] (Claude) Completar `cloudflare.config.ts` con el dominio y el id
+- [x] `npm run deploy` y abrir el dominio
 
 ## Fase 2: web pública
-- [ ] (Claude) Migraciones, divisas ISO 4217 y billetes de ejemplo solo en local
-- [ ] (Claude) Inicio, grupo de divisa, ficha y tabla de divisas como `design/mock`
+- [x] (Claude) Migraciones, divisas ISO 4217 y billetes de ejemplo solo en local (`npm run seed:local`)
+- [x] (Claude) Inicio como `design/mock`
+- [x] (Claude) Ficha (giro con el dedo o clic, esquina doblada) y grupo de divisa
+- [x] (Claude) Pestaña "Amigos": tabla de amigos en la base de datos, y qué billetes trajo cada persona
+- [ ] (Claude) Pestaña "Sobre Lola"; (Tú) cambiar el texto inventado por la historia real antes de publicar
+- [x] (Claude) Tabla de divisas con banderas y mapa del mundo
 - [ ] (Claude) Cambio a euros diario, con enlace a ExchangeRate-API
 - [ ] Migraciones: primero `npx cf d1 migrations apply ID --local`; en producción, sin `--local`
 
@@ -46,11 +50,11 @@ Estado: proyecto base creado. Siguiente: fase 0.
 - [ ] (Claude) `/admin/api/analyze`; si falla, el formulario se rellena a mano
 - [ ] Tras otro despliegue, comprobar que el secreto sigue funcionando
 
-## Fase 6: antes de hacer público el repo
+## Fase 6: revisión final de seguridad (el repo ya es público)
 - [ ] `/admin` cerrado en incógnito; sin URLs `workers.dev` ni de preview
 - [ ] Una foto de `private/` no se puede abrir
 - [ ] `git log -p | grep "sk-ant"` no devuelve nada
 - [ ] Las fotos publicadas no llevan GPS
 - [ ] Normas de reproducción de billetes revisadas (el euro tiene reglas del BCE)
-- [ ] Escaneo de secretos y push protection activos en GitHub
+- [x] Escaneo de secretos y push protection activos en GitHub
 - [ ] Copia de seguridad de D1 y de las fotos

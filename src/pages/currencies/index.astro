@@ -1,0 +1,285 @@
+---
+import BanknotePhoto from "../../components/BanknotePhoto.astro";
+import CollectionProgress from "../../components/CollectionProgress.astro";
+import Flag from "../../components/Flag.astro";
+import WorldMap from "../../components/WorldMap.astro";
+import { plural, t } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+import { getCurrencies, groupUrl } from "../../lib/collection";
+import { formatEuros } from "../../lib/format";
+
+const { currencies, groups, activeCurrencies, rateDate } = await getCurrencies();
+const collected = groups.filter((group) => group.isActive).length;
+
+const MAX_FLAGS = 6;
+const SAME_FLAG_AS_NORWAY = ["SJ", "BV"];
+const MINI_POSES = ["rotate(-2deg)", "translate(7px, -5px) rotate(7deg)"];
+const rows = currencies.map((currency) => {
+  // The euro shows the flag of the Union instead of one per country
+  const flags = currency.code === "EUR"
+    ? ["EU"]
+    : currency.countryCodes.filter((country) => !SAME_FLAG_AS_NORWAY.includes(country));
+  return {
+    ...currency,
+    flags: flags.slice(0, MAX_FLAGS),
+    moreFlags: Math.max(0, flags.length - MAX_FLAGS),
+    pile: (currency.group?.banknotes ?? [])
+      .slice(0, 2)
+      .map((note, i) => ({ note, pose: MINI_POSES[i] }))
+      .reverse(),
+  };
+});
+---
+
+<Layout title={t("currencies.title")} section="currencies" {rateDate}>
+  <div class="hero">
+    <h1>{t("currencies.title")}</h1>
+    <CollectionProgress {collected} active={activeCurrencies} showLink={false} />
+    <WorldMap {currencies} />
+  </div>
+  <currency-list>
+    <div class="tools">
+      <input type="search" placeholder={t("currencies.search")} aria-label={t("currencies.search")} />
+      <div class="filters" role="group" aria-label={t("currencies.filter")}>
+        <button type="button" data-filter="all" aria-pressed="true">{t("currencies.all")}</button>
+        <button type="button" data-filter="collected" aria-pressed="false">{t("currencies.collected")}</button>
+        <button type="button" data-filter="missing" aria-pressed="false">{t("currencies.missing")}</button>
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{t("currencies.banknote")}</th>
+          <th scope="col">{t("currencies.currency")}</th>
+          <th scope="col">{t("currencies.have")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          rows.map(({ code, name, countryNames, isActive, group, flags, moreFlags, pile }) => (
+            <tr
+              class:list={{ collected: group }}
+              data-search={`${code} ${name} ${countryNames}`}
+            >
+              <td>
+                {group && (
+                  <a class="pile" href={groupUrl(group)} aria-label={t("currencies.view", { name })}>
+                    {pile.map(({ note, pose }) => (
+                      <span style={`transform: ${pose}`}>
+                        <BanknotePhoto {note} isMini />
+                      </span>
+                    ))}
+                  </a>
+                )}
+              </td>
+              <th scope="row"><div class="currency">
+                <span class="flags">
+                  {flags.map((flag) => (
+                    <Flag code={flag} />
+                  ))}
+                  {moreFlags > 0 && <small>+{moreFlags}</small>}
+                </span>
+                <span class="name">
+                  {group ? <a href={groupUrl(group)}>{name}</a> : name} <small>{code}</small>
+                </span>
+                <small class="countries">
+                  {countryNames}
+                  {!isActive && ` · ${t("group.historical")}`}
+                </small>
+              </div></th>
+              <td>
+                {group && plural("currencies.count", group.banknotes.length)}
+                {group && group.euros !== null && <strong>{formatEuros(group.euros)}</strong>}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+    <p class="no-results" role="status" hidden>{t("currencies.noResults")}</p>
+  </currency-list>
+</Layout>
+
+<script>
+  const normalize = (text: string) =>
+    text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  class CurrencyList extends HTMLElement {
+    connectedCallback() {
+      const search = this.querySelector("input")!;
+      const buttons = [...this.querySelectorAll<HTMLButtonElement>("[data-filter]")];
+      const empty = this.querySelector<HTMLElement>(".no-results")!;
+      const rows = [...this.querySelectorAll<HTMLElement>("tbody tr")].map((row) => ({
+        row,
+        text: normalize(row.dataset.search!),
+        isCollected: row.classList.contains("collected"),
+      }));
+      let filter = "all";
+
+      const update = () => {
+        const query = normalize(search.value.trim());
+        let visible = 0;
+        for (const { row, text, isCollected } of rows) {
+          const isShown =
+            (filter === "all" || isCollected === (filter === "collected")) && text.includes(query);
+          row.hidden = !isShown;
+          if (isShown) visible++;
+        }
+        empty.hidden = visible > 0;
+      };
+      search.addEventListener("input", update);
+      for (const button of buttons) {
+        button.addEventListener("click", () => {
+          filter = button.dataset.filter!;
+          for (const other of buttons) other.ariaPressed = String(other === button);
+          update();
+        });
+      }
+      update(); // the browser may restore the search text when going back
+    }
+  }
+  customElements.define("currency-list", CurrencyList);
+</script>
+
+<style>
+  .hero {
+    display: grid;
+    gap: clamp(24px, 3vw, 38px);
+    padding: clamp(28px, 4vw, 52px) 0 clamp(28px, 4vw, 48px);
+  }
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    padding-bottom: 18px;
+  }
+  input {
+    flex: 1 1 240px;
+    max-width: 420px;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1.5px solid #432b16;
+    border-radius: 0;
+    background: rgb(255 244 220 / 0.74);
+    color: var(--ink);
+    font: 16px/1.4 "Work Sans", system-ui, sans-serif;
+  }
+  input::placeholder {
+    color: #5a3d22;
+    opacity: 1;
+  }
+  .filters {
+    display: flex;
+    max-width: 100%;
+    border: 1.5px solid var(--ink);
+  }
+  .filters button {
+    min-height: 45px;
+    padding: 0 17px;
+    border: 0;
+    background: none;
+    color: var(--ink);
+    font: 500 16px "Work Sans", system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .filters button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--light);
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th,
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgb(42 24 11 / 0.28);
+    font-weight: 400;
+    text-align: left;
+  }
+  thead th {
+    border-bottom: 2px solid var(--ink);
+    font-weight: 600;
+  }
+  td:first-child {
+    width: 122px;
+  }
+  td:last-child,
+  thead th:last-child {
+    text-align: right;
+    white-space: nowrap;
+  }
+  td strong {
+    display: block;
+  }
+  .collected > * {
+    background: rgb(255 240 206 / 0.62);
+  }
+  .collected .name {
+    font-weight: 600;
+  }
+  .currency {
+    display: grid;
+    grid-template-columns: 124px minmax(0, 1fr);
+    gap: 2px 18px;
+    align-items: center;
+  }
+  .flags {
+    grid-row: span 2;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    align-items: center;
+  }
+  .name small {
+    margin-left: 4px;
+    letter-spacing: 0.04em;
+  }
+  small {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .pile {
+    display: block;
+    position: relative;
+    width: 86px;
+    height: 41px;
+  }
+  .pile > span {
+    position: absolute;
+    inset: 0;
+  }
+  .no-results {
+    padding: 24px 14px;
+  }
+  [hidden] {
+    display: none;
+  }
+  @media (max-width: 700px) {
+    th,
+    td {
+      padding: 11px 6px;
+    }
+    td:first-child {
+      width: 76px;
+    }
+    td:last-child {
+      font-size: 15px;
+    }
+    .currency {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    .flags {
+      grid-row: auto;
+    }
+    .pile {
+      width: 60px;
+      height: 29px;
+    }
+    .filters button {
+      padding: 0 13px;
+    }
+  }
+</style>

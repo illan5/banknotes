@@ -1,0 +1,92 @@
+:root {
+  color-scheme: light;
+  --ink: #2a180b;
+  --red: #5f0a24;
+  --light: #fff4dc;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  /* Oak photo by Poly Haven (CC0): https://polyhaven.com/a/oak_wood_planks */
+  background: #cda27a url("../assets/wood.webp") 50% 0 / 1900px auto;
+  color: var(--ink);
+  font: 17px/1.45 "Work Sans", system-ui, sans-serif;
+  overflow-x: clip;
+}
+/* Soft window light falling on the table */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(
+    120% 100% at 25% 0%,
+    rgb(255 244 220 / 0.26),
+    transparent 55%,
+    rgb(60 30 10 / 0.12)
+  );
+  pointer-events: none;
+}
+@media (max-width: 700px) {
+  body {
+    background-image: url("../assets/wood-small.webp");
+    background-size: 1300px auto;
+  }
+}
+h1,
+h2,
+.brand {
+  margin: 0;
+  font-family: "Rozha One", Georgia, serif;
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(38px, 5.4vw, 68px);
+}
+p {
+  margin: 0;
+}
+strong {
+  font-weight: 600;
+}
+a {
+  color: inherit;
+  text-underline-offset: 4px;
+}
+a:hover {
+  color: var(--red);
+}
+:focus-visible {
+  outline: 3px solid var(--red);
+  outline-offset: 4px;
+}
+.wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 22px clamp(20px, 3vw, 40px) 48px;
+}
+.hand {
+  color: var(--red);
+  font: 600 27px/1.1 Caveat, cursive;
+  transform: rotate(-2deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.back {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 10px 0;
+  font-weight: 500;
+}

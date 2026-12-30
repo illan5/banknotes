@@ -1,0 +1,21 @@
+---
+import { t } from "../i18n";
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title={t("notFound.title")} section="collection" rateDate={null}>
+  <div class="message">
+    <h1>{t("notFound.title")}</h1>
+    <p>{t("notFound.text")}</p>
+    <a class="back" href="/">{t("home.back")}</a>
+  </div>
+</Layout>
+
+<style>
+  .message {
+    display: grid;
+    gap: 18px;
+    justify-items: start;
+    padding: clamp(28px, 6vw, 80px) 0;
+  }
+</style>
