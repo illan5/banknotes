@@ -6,6 +6,9 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-30
+
+- The home page links to the latest banknote to arrive.
 - An icon for the browser tab and for the home screen of phones: a banknote with a folded corner.
 - Sharing a banknote shows its own photo on the table, instead of the general image.
 - Safari: country and currency lists are easier to tap, and handwritten names are no longer cut off.

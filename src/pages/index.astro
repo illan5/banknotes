@@ -4,9 +4,15 @@ import CurrencyPile from "../components/CurrencyPile.astro";
 import { t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
 import { getCollection } from "../lib/collection";
+import { formatDenomination } from "../lib/format";
 
 const { groups, activeCurrencies, rateDate } = await getCollection();
 const collected = groups.filter((group) => group.isActive).length;
+// Banknotes from before the date was recorded do not count
+const [newest] = groups
+  .flatMap(({ banknotes }) => banknotes)
+  .filter(({ createdAt }) => createdAt !== null)
+  .sort((a, b) => b.createdAt!.localeCompare(a.createdAt!) || b.id - a.id);
 // The first single banknote and the first pile show how to swipe
 const hints = [
   groups.find(({ banknotes }) => banknotes.length === 1),
@@ -18,6 +24,15 @@ const hints = [
   <div class="hero">
     <h1>{t("home.heading")}</h1>
     <CollectionProgress {collected} active={activeCurrencies} />
+    {
+      newest && (
+        <p class="newest">
+          {t("home.newest")}{" "}
+          <a href={`/banknotes/${newest.id}`}>{formatDenomination(newest.denomination, newest.currencyCode)}</a>{" "}
+          {newest.friend && <span class="hand">{t("group.from", { people: newest.friend.name })}</span>}
+        </p>
+      )
+    }
   </div>
   {groups.length === 0 && <p class="empty">{t("home.empty")}</p>}
   <div class="table">
@@ -35,6 +50,14 @@ const hints = [
   }
   .hero h1 {
     max-width: 960px;
+  }
+  .newest a {
+    padding: 10px 0;
+    font-weight: 600;
+  }
+  .newest .hand {
+    display: inline-block;
+    margin-left: 6px;
   }
   .empty {
     font-size: 18px;
