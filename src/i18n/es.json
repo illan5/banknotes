@@ -186,5 +186,6 @@
   "adminFriends.draw": "Hacer el dibujo",
   "invite.drawingAlt": "Tu retrato en grabado",
   "portrait.choices": "Elige cuál se publica",
-  "portrait.isPublic": "Publicada"
+  "portrait.isPublic": "Publicada",
+  "group.next": "Pasar al siguiente billete"
 }

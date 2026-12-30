@@ -28,7 +28,8 @@ UI framework, no separate backend and very little to maintain. The interface is 
 
 <img src="docs/images/mobile.webp" alt="Three mobile screens: a banknote with its details, the world map of collected currencies, and the friends who brought each banknote" width="100%">
 
-- **A table, not a grid.** Notes of the same currency form a pile. Swipe or click to turn one over.
+- **A table, not a grid.** Swipe a note to turn it over. Notes of the same currency form a
+  pile, and swiping sends the top one to the bottom.
 - **A map to fill in.** Countries light up when their currency joins the collection, checked against
   the official ISO 4217 list.
 - **Value in euros**, with exchange rates refreshed every day.

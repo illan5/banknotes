@@ -2,33 +2,24 @@
 import { t } from "../i18n";
 import { groupUrl, type CurrencyGroup } from "../lib/collection";
 import { formatDenomination, formatEuros, formatList, formatNumber } from "../lib/format";
+import BanknoteFaces from "./BanknoteFaces.astro";
 import BanknotePhoto from "./BanknotePhoto.astro";
 
 interface Props {
   group: CurrencyGroup;
   loading?: "eager" | "lazy";
+  isHint?: boolean; // moves once on touch screens to show that it can be swiped
 }
-const { group, loading } = Astro.props;
+const { group, loading, isHint } = Astro.props;
 const { banknotes, euros } = group;
 const first = banknotes[0];
 const isSingle = banknotes.length === 1;
 
-// Resting and hover poses of the top three banknotes in a pile
-const FAN = [
-  { pose: "translate(0, 5%) rotate(-2deg)", open: "translate(0, 20%) rotate(-2deg)" },
-  { pose: "translate(4%, -5%) rotate(5deg)", open: "translate(8%, -6%) rotate(6deg)" },
-  { pose: "translate(-3%, -15%) rotate(-9deg)", open: "translate(-8%, -26%) rotate(-10deg)" },
-];
+const canMove = isSingle ? Boolean(first.frontPhotoKey && first.backPhotoKey) : true;
+
 // A single banknote gets its own small tilt and size from its id
 const lean = ((first.id * 37) % 11) - 5 || 3;
-const single = { pose: `rotate(${lean}deg)`, open: `translateY(-5px) rotate(${lean / 3}deg)` };
 const width = isSingle ? 80 + ((first.id * 7) % 15) : 88;
-
-// The first banknote goes last, so it is painted on top
-const layers = banknotes
-  .slice(0, FAN.length)
-  .map((note, i) => ({ note, ...(isSingle ? single : FAN[i]) }))
-  .reverse();
 
 const people = [...new Set(banknotes.flatMap((note) => note.friend?.name ?? []))];
 const amounts = banknotes.map((note) => note.denomination).sort((a, b) => a - b);
@@ -37,20 +28,25 @@ const detail = isSingle
   : t("group.banknotes", { count: banknotes.length, amounts: formatList(amounts.map(formatNumber)) });
 ---
 
-<a class="group" href={groupUrl(group)}>
-  <span class="place">
-    <span class="pile" style={`width: ${width}%`}>
+<currency-pile class:list={["group", { single: isSingle, movable: canMove }]} data-hint={isHint && canMove}>
+  <div class="place">
+    <div class="pile" style={`width: ${width}%; --own-lean: ${lean}deg`}>
       {
-        layers.map(({ note, pose, open }) => (
-          <span class="layer" style={`--pose: ${pose}; --open: ${open}`}>
-            <BanknotePhoto {note} {loading} />
+        banknotes.map((note, i) => (
+          <span
+            class="layer"
+            data-place={Math.min(i, 3)}
+            data-turns={Boolean(note.frontPhotoKey && note.backPhotoKey)}
+            style={`z-index: ${banknotes.length - i}`}
+          >
+            {note.frontPhotoKey ? <BanknoteFaces {note} {loading} /> : <BanknotePhoto {note} />}
           </span>
         ))
       }
-    </span>
-  </span>
-  <span>
-    <h2>{group.name}</h2>
+    </div>
+  </div>
+  <div>
+    <h2><a href={groupUrl(group)}>{group.name}</a></h2>
     <p>{detail}</p>
     {!group.isActive && <p>{t("group.historical")}</p>}
     {
@@ -61,8 +57,110 @@ const detail = isSingle
       )
     }
     {people.length > 0 && <p class="hand">{t("group.from", { people: formatList(people) })}</p>}
-  </span>
-</a>
+  </div>
+  {
+    canMove && (
+      <button type="button" hidden>{t(isSingle ? "banknote.flip" : "group.next")}</button>
+    )
+  }
+</currency-pile>
+
+<script>
+  import { onSwipe } from "../scripts/swipe";
+
+  const LAST_PLACE = 3; // places 0 to 2 can be seen; the rest wait under them
+  const LEAVE_MS = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 220;
+
+  class CurrencyPile extends HTMLElement {
+    // From top to bottom
+    private layers = [...this.querySelectorAll<HTMLElement>(".layer")];
+    private angles = new Map(this.layers.map((layer) => [layer, 0]));
+    private leaving = new Set<HTMLElement>();
+
+    connectedCallback() {
+      if (!this.classList.contains("movable")) return;
+      const place = this.querySelector<HTMLElement>(".place")!;
+      onSwipe(this, {
+        canStart: (event) => event.clientY < place.getBoundingClientRect().bottom,
+        move: (dx) => this.drag(dx),
+        end: (direction) => (direction ? this.turn(direction) : this.release(this.layers[0])),
+      });
+      // The rest of the banknote is the link
+      this.addEventListener("click", (event) => {
+        if ((event.target as Element).closest("[data-corner]")) this.turn(-1);
+      });
+      const button = this.querySelector("button")!;
+      button.hidden = false;
+      button.addEventListener("click", () => this.turn(-1));
+      if (this.dataset.hint === "true") this.hint(place);
+    }
+
+    private hint(place: HTMLElement) {
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer.disconnect();
+          this.classList.add("nudge");
+        },
+        { threshold: 0.9 },
+      );
+      observer.observe(place);
+      this.addEventListener("animationend", () => this.classList.remove("nudge"));
+    }
+
+    private setAngle(layer: HTMLElement, degrees: number) {
+      layer.style.setProperty("--angle", `${layer.dataset.turns === "true" ? degrees : 0}deg`);
+    }
+
+    private drag(dx: number) {
+      this.classList.remove("nudge");
+      const [top] = this.layers;
+      const isSingle = this.layers.length === 1;
+      const progress = Math.max(-1, Math.min(1, dx / (top.offsetWidth * 0.8)));
+      top.classList.add("dragging");
+      this.setAngle(top, this.angles.get(top)! + progress * (isSingle ? 180 : 90));
+      if (!isSingle) top.style.setProperty("--x", `${dx}px`);
+    }
+
+    private release(layer: HTMLElement) {
+      layer.classList.remove("dragging", "leaving");
+      layer.style.removeProperty("--x");
+      this.setAngle(layer, this.angles.get(layer)!);
+    }
+
+    private turn(direction: number) {
+      this.classList.remove("nudge");
+      const [top] = this.layers;
+      const angle = this.angles.get(top)!;
+      this.angles.set(top, angle + direction * 180);
+      if (this.layers.length === 1) return this.release(top);
+
+      // It leaves to one side and comes back under the others, already turned over
+      this.layers.push(this.layers.shift()!);
+      this.leaving.add(top);
+      top.classList.remove("dragging");
+      top.classList.add("leaving");
+      top.style.zIndex = String(this.layers.length + 1);
+      top.style.setProperty("--x", `${direction * 90}%`);
+      this.setAngle(top, angle + direction * 90);
+      this.arrange();
+      setTimeout(() => {
+        this.leaving.delete(top);
+        this.release(top);
+        this.arrange();
+      }, LEAVE_MS);
+    }
+
+    private arrange() {
+      this.layers.forEach((layer, i) => {
+        if (this.leaving.has(layer)) return;
+        layer.dataset.place = String(Math.min(i, LAST_PLACE));
+        layer.style.zIndex = String(this.layers.length - i);
+      });
+    }
+  }
+  customElements.define("currency-pile", CurrencyPile);
+</script>
 
 <style>
   .group {
@@ -70,9 +168,25 @@ const detail = isSingle
     display: flex;
     flex-direction: column;
     gap: 14px;
+    position: relative;
     color: var(--ink);
     text-align: center;
+  }
+  .movable {
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* The link covers the whole group, and the banknotes above it let the clicks through */
+  h2 a {
+    color: inherit;
     text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  h2 a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
   }
   .place {
     display: grid;
@@ -80,16 +194,70 @@ const detail = isSingle
     place-items: center;
   }
   .pile {
+    --max-width: 100cqw;
+    --max-height: 100cqh;
     position: relative;
+    z-index: 1;
     aspect-ratio: 340 / 160;
+    container-type: size;
+    perspective: 1100px;
+    pointer-events: none;
   }
   .layer {
+    --x: 0%;
+    --y: 0%;
+    --lean: 0deg;
+    --angle: 0deg;
+    --fold: 0px;
     position: absolute;
     inset: 0;
     display: grid;
-    align-items: center;
-    transform: var(--pose);
-    transition: transform 0.3s cubic-bezier(0.3, 0.7, 0.3, 1);
+    place-items: center;
+    transform: translate(var(--x), var(--y)) rotate(var(--lean)) rotateY(var(--angle));
+    transform-style: preserve-3d;
+    transition:
+      transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1),
+      opacity 0.3s,
+      --fold 0.3s ease-out;
+  }
+  .layer.leaving {
+    transition: transform 0.22s ease-in;
+  }
+  .layer.dragging {
+    transition: none;
+  }
+  .layer[data-place="0"] {
+    --y: 5%;
+    --lean: -2deg;
+  }
+  .layer[data-place="1"] {
+    --x: 4%;
+    --y: -5%;
+    --lean: 5deg;
+  }
+  .layer[data-place="2"],
+  .layer[data-place="3"] {
+    --x: -3%;
+    --y: -15%;
+    --lean: -9deg;
+  }
+  .layer[data-place="3"] {
+    opacity: 0;
+  }
+  .single .layer {
+    --y: 0%;
+    --lean: var(--own-lean);
+  }
+  .movable .layer[data-place="0"] {
+    --fold: 28px;
+  }
+  /* The corner can be clicked, with some room around it for fingers */
+  .movable .layer[data-place="0"] :global([data-corner])::after {
+    content: "";
+    position: absolute;
+    inset: -14px -8px -8px -14px;
+    cursor: pointer;
+    pointer-events: auto;
   }
   h2 {
     font-size: 25px;
@@ -98,16 +266,76 @@ const detail = isSingle
   .hand {
     margin-top: 6px;
   }
+  /* For keyboards: it can only be seen while it has the focus */
+  button {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 2;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    background: var(--ink);
+    color: var(--light);
+    font: 500 15px "Work Sans", system-ui, sans-serif;
+  }
+  button:not(:focus-visible) {
+    opacity: 0;
+    pointer-events: none;
+  }
   @media (hover: hover) {
-    .group:hover .layer {
-      transform: var(--open);
+    .group:hover .layer[data-place="0"] {
+      --y: 11%;
+    }
+    .group:hover .layer[data-place="1"] {
+      --x: 8%;
+      --y: -6%;
+      --lean: 6deg;
+    }
+    .group:hover .layer[data-place="2"],
+    .group:hover .layer[data-place="3"] {
+      --x: -8%;
+      --y: -26%;
+      --lean: -10deg;
+    }
+    .single:hover .layer[data-place="0"] {
+      --y: -3%;
+      --lean: calc(var(--own-lean) / 3);
+    }
+    .movable:hover .layer[data-place="0"] {
+      --fold: 46px;
+    }
+  }
+  /* On touch screens the first ones move once, hinting at the swipe */
+  @media (hover: none) {
+    .nudge .layer[data-place="0"] {
+      animation: nudge 1.5s 0.7s ease-in-out;
+    }
+    .nudge:not(.single) .layer[data-place="0"] {
+      animation-name: nudge-pile;
+    }
+  }
+  @keyframes nudge {
+    30% {
+      --fold: 44px;
+      transform: translate(0, 0) rotate(var(--lean)) rotateY(-32deg);
+    }
+    65% {
+      --fold: 34px;
+      transform: translate(0, 0) rotate(var(--lean)) rotateY(12deg);
+    }
+  }
+  @keyframes nudge-pile {
+    35% {
+      --fold: 44px;
+      transform: translate(-22%, var(--y)) rotate(-5deg) rotateY(-24deg);
     }
   }
   @media (min-width: 900px) {
-    .group:nth-child(3n + 2) {
+    .group:nth-of-type(3n + 2) {
       padding-top: 34px;
     }
-    .group:nth-child(3n) {
+    .group:nth-of-type(3n) {
       padding-top: 8px;
     }
   }
