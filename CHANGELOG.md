@@ -6,6 +6,21 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-31
+
+### The collection
+
+- The home page also counts the banknotes, next to the currencies.
+- The latest banknotes to arrive come first.
+- Each friend can appear with the full name, an initial and the surname, the name and an initial,
+  or any other name. The full name stays in the admin panel.
+
+### The admin panel
+
+- A look of its own: a dark workbench with old stamps, scissors and glue, and a sheet of paper.
+- The total value of the collection in euros, visible only here.
+- The menu has a link back to the banknotes from every page.
+
 ## 1.1.0 - 2026-12-30
 
 - The home page links to the latest banknote to arrive.

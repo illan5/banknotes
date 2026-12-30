@@ -27,7 +27,8 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - `currencies`: code, is_active
 - `currency_translations`: currency_code, locale, name, countries
 - `currency_countries`: currency_code, country_code, position
-- `friends`: id, name (who brought each banknote; names are public), photo_key (the
+- `friends`: id, name (who brought each banknote; the full name is private, admin only),
+  display_name (what the public pages show; NULL means the full name), photo_key (the
   public copy), original_key and drawing_key (private), shows_original, pending_photo_key and
   pending_drawing_key (private until an admin approves them), invite_hash, invite_expires_at.
   Every uploaded portrait becomes an engraving (Workers AI, `src/lib/drawing.ts`). Only an admin
@@ -45,6 +46,7 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - Home groups published banknotes by `currency_code`: one = single note, several = pile.
 - Grouping and stats are queries, never stored. Stats count distinct ACTIVE currencies.
   Historical ones (e.g. BGN) are shown but not counted.
+- Newest banknotes first, by `created_at`. The total value in euros is private: only in `/admin`.
 
 # Exchange rates
 - Daily Cron Trigger fetches https://open.er-api.com/v6/latest/EUR.
@@ -56,6 +58,8 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - Full-page plain wooden table with banknotes on it. No cards or panels; only form
   fields and collected currency rows get a light tint.
 - Banknotes: transparent WebP, CSS drop-shadow, small rotation derived from the id.
+- `/admin` must look clearly different: a dark workbench with tools, and all the content on one
+  sheet of paper (`src/styles/admin.css`).
 - Mobile first. Respect `prefers-reduced-motion`. Text contrast at least 4.5:1.
 
 # Security (non-negotiable)

@@ -84,3 +84,11 @@ Sin migraciones ni datos nuevos. Un commit por bloque y un solo despliegue al fi
 - [x] (Claude) 1.4 "El último en llegar" en la portada: una línea con enlace al billete publicado con el `created_at` más reciente
 - [x] (Claude) Notas en `CHANGELOG.md`, `npm version minor` y etiqueta
 - [x] Desplegar y comprobar: miniatura en WhatsApp, icono en el móvil y versión en el pie
+
+## Versión 1.2.0
+Con una migración (`0008_friend_display_name.sql`): se aplica antes de desplegar.
+- [x] (Claude) Portada: número de billetes junto al de divisas, y los más recientes arriba
+- [x] (Claude) Amigos: nombre completo privado y nombre que se muestra, con tres opciones o escrito a mano
+- [x] (Claude) Panel: mesa de trabajo con herramientas, valor total en euros (privado) y enlace a Billetes en el menú
+- [ ] Desplegar y comprobar
+- [ ] (Tú) Elegir en Amigos cómo se muestra cada persona
