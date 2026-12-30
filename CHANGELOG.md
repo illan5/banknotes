@@ -6,6 +6,10 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.2.1 - 2026-12-31
+
+- The admin panel is back on the same wooden table as the site, with scissors and glue at the top.
+
 ## 1.2.0 - 2026-12-31
 
 ### The collection

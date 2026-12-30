@@ -1,7 +1,8 @@
 ---
+import glue from "../assets/glue.webp?url";
+import scissors from "../assets/scissors.webp?url";
 import { t } from "../i18n";
 import Base from "./Base.astro";
-import "../styles/admin.css";
 
 interface Props {
   title?: string;
@@ -16,7 +17,12 @@ const sections = [
 ];
 ---
 
-<Base {title} siteName={t("admin.title")} homeUrl="/admin" bodyClass="workbench">
+<Base {title} siteName={t("admin.title")} homeUrl="/admin">
+  {/* Tools on the table tell the panel from the public site */}
+  <div slot="top" class="tools" aria-hidden="true">
+    <img class="scissors" src={scissors} alt="" width="628" height="263" />
+    <img class="glue" src={glue} alt="" width="226" height="230" />
+  </div>
   <Fragment slot="nav">
     {sections.map(({ url, label, isCurrent }) => (
       <a href={url} aria-current={isCurrent ? "page" : undefined}>{label}</a>
@@ -29,6 +35,24 @@ const sections = [
 </Base>
 
 <style>
+  .tools {
+    display: flex;
+    gap: clamp(28px, 6vw, 64px);
+    align-items: center;
+    justify-content: center;
+    padding: 4px 0 20px;
+  }
+  .tools img {
+    height: auto;
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(3px 8px 7px rgb(40 20 5 / 0.42));
+  }
+  .scissors {
+    width: clamp(190px, 22vw, 270px);
+    transform: rotate(-5deg);
+  }
+  .glue {
+    width: clamp(84px, 9vw, 112px);
+  }
   footer {
     padding-top: 60px;
     font-size: 15px;

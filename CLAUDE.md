@@ -58,8 +58,7 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 - Full-page plain wooden table with banknotes on it. No cards or panels; only form
   fields and collected currency rows get a light tint.
 - Banknotes: transparent WebP, CSS drop-shadow, small rotation derived from the id.
-- `/admin` must look clearly different: a dark workbench with tools, and all the content on one
-  sheet of paper (`src/styles/admin.css`).
+- `/admin` uses the same wooden table, with scissors and glue lying at the top to tell it apart.
 - Mobile first. Respect `prefers-reduced-motion`. Text contrast at least 4.5:1.
 
 # Security (non-negotiable)
