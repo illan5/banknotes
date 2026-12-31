@@ -90,5 +90,5 @@ Con una migración (`0008_friend_display_name.sql`): se aplica antes de desplega
 - [x] (Claude) Portada: número de billetes junto al de divisas, y los más recientes arriba
 - [x] (Claude) Amigos: nombre completo privado y nombre que se muestra, con tres opciones o escrito a mano
 - [x] (Claude) Panel: tijeras y pegamento sobre la misma madera (1.2.1), valor total en euros (privado) y enlace a Billetes en el menú
-- [ ] Desplegar y comprobar
-- [ ] (Tú) Elegir en Amigos cómo se muestra cada persona
+- [x] Desplegar y comprobar (1.2.0 y 1.2.1)
+- [x] (Tú) Elegir en Amigos cómo se muestra cada persona
