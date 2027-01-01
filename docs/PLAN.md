@@ -95,6 +95,6 @@ Con una migración (`0008_friend_display_name.sql`): se aplica antes de desplega
 
 ## Versión 1.3.0
 Con una migración (`0009_serial_number.sql`): se aplica antes de desplegar.
-- [x] (Claude) Número de serie: lo lee "Rellenar con IA" o se escribe a mano; en el panel y, en letra pequeña, en la página del billete
+- [x] (Claude) Número de serie: lo lee "Rellenar con IA" o se escribe a mano; en el panel y con los demás datos en la página del billete (1.3.1)
 - [ ] Desplegar y comprobar
 - [ ] (Tú) Añadir el número a los billetes que ya estaban, si quieres

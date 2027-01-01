@@ -26,6 +26,7 @@ const facts = [
     detail: group.isActive ? currency : t("banknote.historical", { currency }),
   },
   { term: t("banknote.year"), detail: note.year },
+  { term: t("banknote.serialTerm"), detail: note.serialNumber && formatSerial(note.serialNumber) },
 ].filter(({ detail }) => detail !== null);
 ---
 
@@ -55,7 +56,6 @@ const facts = [
         }
       </dl>
       {note.description && <p>{note.description}</p>}
-      {note.serialNumber && <p class="serial">{t("banknote.serial", { number: formatSerial(note.serialNumber) })}</p>}
       {
         others > 0 && (
           <p class="more">
@@ -89,17 +89,13 @@ const facts = [
   }
   dl {
     display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 7px 14px;
     margin: 22px 0;
   }
   dd {
     margin: 0;
     font-weight: 500;
-  }
-  .serial {
-    margin-top: 16px;
-    font-size: 14px;
     overflow-wrap: anywhere;
   }
   .more {

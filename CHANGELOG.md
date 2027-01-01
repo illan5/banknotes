@@ -6,6 +6,10 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.3.1 - 2027-01-01
+
+- The serial number is listed with the other details of the banknote, above its story.
+
 ## 1.3.0 - 2027-01-01
 
 - Each banknote can have its serial number, in small print on its page and in the admin panel.
