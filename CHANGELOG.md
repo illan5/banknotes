@@ -6,6 +6,10 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.5.2 - 2027-01-01
+
+- The pile with the very first banknote of the collection is the last one on the home page.
+
 ## 1.5.1 - 2027-01-01
 
 - When a banknote matches another one, both can be kept: England and Scotland, for example, have

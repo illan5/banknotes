@@ -117,3 +117,4 @@ Sin migraciones.
 - [x] (Tú) Los dos billetes de 5 libras de 2016 se quedan: son distintos, de Inglaterra y de Escocia
 - [x] (Claude) Botón "Guardar los dos" en el aviso de billete repetido (1.5.1)
 - [x] Desplegar y comprobar la 1.5.1
+- [x] (Claude) El montón con el primer billete de la colección cierra la portada (1.5.2)

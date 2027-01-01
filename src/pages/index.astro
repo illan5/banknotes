@@ -11,6 +11,12 @@ const banknotes = groups.flatMap((group) => group.banknotes);
 const collected = groups.filter((group) => group.isActive).length;
 // Banknotes from before the date was recorded do not count
 const newest = banknotes[0]?.createdAt ? banknotes[0] : undefined;
+// A pile goes where its newest banknote says. Only the one with the very first banknote of the
+// collection closes the table, unless it has just received another one.
+const dated = banknotes.filter((note) => note.createdAt);
+const oldest = dated.length > 0 ? dated.reduce((a, b) => (b.createdAt! < a.createdAt! ? b : a)) : undefined;
+const start = groups.findIndex((group) => group.code === oldest?.currencyCode);
+if (start > 0) groups.push(...groups.splice(start, 1));
 // The first single banknote and the first pile show how to swipe
 const hints = [
   groups.find(({ banknotes }) => banknotes.length === 1),
