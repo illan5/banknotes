@@ -7,7 +7,9 @@ import { MAX_PHOTO_BYTES, readImage } from "./images";
 const MAX_BODY_BYTES = 4 * MAX_PHOTO_BYTES + 64 * 1024;
 
 export interface BanknoteRequest extends BanknoteChanges {
-  replaces: number | null; // the banknote that an admin agreed to replace
+  // What an admin answered about a banknote that was already there
+  replaces: number | null;
+  keepsBoth: boolean;
 }
 
 export const fail = (status: number, invalid: string[] = []) =>
@@ -66,6 +68,7 @@ export async function readBanknoteRequest(request: Request): Promise<BanknoteReq
     removeBack: form.get("remove_back") === "1",
     frontFromBack: form.get("front_from") === "back",
     backFromFront: form.get("back_from") === "front",
+    keepsBoth: form.get("keep_both") === "1",
     replaces: typeof replaces === "string" && /^\d{1,9}$/.test(replaces) ? Number(replaces) : null,
   };
 }

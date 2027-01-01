@@ -8,7 +8,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!data.front) return fail(422, ["front"]);
 
   const { input, front, back } = data;
-  const same = await findSameBanknotes(input);
+  const same = data.keepsBoth ? [] : await findSameBanknotes(input);
   if (same.length > 0) {
     const replaced = same.find((id) => id === data.replaces);
     if (!replaced) return askToReplace(same[0]);

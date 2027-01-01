@@ -200,7 +200,8 @@ const messages = {
       <p><a data-duplicate-link target="_blank"></a></p>
       <p>{t(note ? "editor.duplicateEditText" : "editor.duplicateText")}</p>
       <form method="dialog" class="actions">
-        <button class="button" value="replace">{t("editor.replace")}</button>
+        <button class="button" value="both">{t("editor.keepBoth")}</button>
+        <button class="button plain" value="replace">{t("editor.replace")}</button>
         <button class="button plain" value="discard">{t(note ? "editor.discardChanges" : "editor.discard")}</button>
         <button class="button plain">{t("editor.keepEditing")}</button>
       </form>

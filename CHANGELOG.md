@@ -6,6 +6,11 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.5.1 - 2027-01-01
+
+- When a banknote matches another one, both can be kept: England and Scotland, for example, have
+  different 5 pound notes of the same year.
+
 ## 1.5.0 - 2027-01-01
 
 - The front and back photos of a banknote can be swapped in the admin panel.

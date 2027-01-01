@@ -419,12 +419,12 @@ class BanknoteEditor extends HTMLElement {
     );
   }
 
-  private async save(form: HTMLFormElement, status: string, replaces?: string) {
+  private async save(form: HTMLFormElement, status: string, answer?: { name: string; value: string }) {
     this.notify();
     await this.encoding.catch(() => {});
     const data = new FormData(form);
     data.set("status", status);
-    if (replaces) data.set("replaces", replaces);
+    if (answer) data.set(answer.name, answer.value);
     for (const [side, shot] of Object.entries(this.shots)) {
       if (!shot) continue;
       data.set(side, shot.cropped, side);
@@ -479,8 +479,12 @@ class BanknoteEditor extends HTMLElement {
   private setUpDuplicate() {
     const dialog = this.find<HTMLDialogElement>(".duplicate");
     dialog.addEventListener("close", () => {
-      if (dialog.returnValue === "replace") {
-        void this.save(this.find<HTMLFormElement>("form"), dialog.dataset.status!, dialog.dataset.id);
+      const save = (name: string, value: string) =>
+        void this.save(this.find<HTMLFormElement>("form"), dialog.dataset.status!, { name, value });
+      if (dialog.returnValue === "both") {
+        save("keep_both", "1");
+      } else if (dialog.returnValue === "replace") {
+        save("replaces", dialog.dataset.id!);
       } else if (dialog.returnValue === "discard") {
         this.hasChanges = false;
         location.assign("/admin");

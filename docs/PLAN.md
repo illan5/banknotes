@@ -113,5 +113,7 @@ Sin migraciones.
 - [x] (Claude) Intercambiar anverso y reverso al editar o añadir un billete
 - [x] (Claude) Volver a recortar un billete guardado, desde su foto original (privada, solo en `/admin`)
 - [x] (Claude) Divisa, valor y año identifican un billete: si ya existe, pregunta si se reemplaza o se descarta
-- [ ] Desplegar y comprobar
-- [ ] (Tú) Decidir qué hacer con los dos billetes de 5 libras de 2016, que ya estaban repetidos
+- [x] Desplegar y comprobar
+- [x] (Tú) Los dos billetes de 5 libras de 2016 se quedan: son distintos, de Inglaterra y de Escocia
+- [x] (Claude) Botón "Guardar los dos" en el aviso de billete repetido (1.5.1)
+- [ ] Desplegar y comprobar la 1.5.1

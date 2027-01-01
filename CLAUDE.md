@@ -39,8 +39,9 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
   `year` is when that design was put into circulation in its country, never a year printed
   on the note. `created_at` is when it was added to the collection: set once, never edited.
   Currency, value and year identify a banknote: the same value of another year is another
-  version. Saving one that already exists asks to replace it or discard it. This is checked in
-  `/admin/api/banknotes`, not by the database, because the collection had a repeated one before
+  version. Saving one that already exists asks to keep both, replace it or discard it. This is
+  checked in `/admin/api/banknotes`, never with a unique index: some are different banknotes, like
+  the 5 pounds of England and of Scotland
 - `banknote_translations`: banknote_id, locale, description
 - `exchange_rates`: currency_code, units_per_eur, rate_date, is_fixed
 - Active currencies come from the official ISO 4217 list, without metals, funds or

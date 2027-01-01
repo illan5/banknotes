@@ -23,7 +23,7 @@ export const PUT: APIRoute = async ({ params, request }) => {
     input.currencyCode === note.currencyCode &&
     input.denomination === note.denomination &&
     input.year === note.year;
-  const same = isSame ? [] : await findSameBanknotes(input, note.id);
+  const same = isSame || data.keepsBoth ? [] : await findSameBanknotes(input, note.id);
   const replaced = same.find((id) => id === data.replaces);
   if (same.length > 0 && !replaced) return askToReplace(same[0]);
 
