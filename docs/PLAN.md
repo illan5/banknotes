@@ -126,4 +126,4 @@ Con una migración (`0010_about_page.sql`): se aplica antes de desplegar.
 - [x] (Claude) Textos de «Sobre Lola» editables en el panel, y el primer billete de la colección en la página
 - [x] (Claude) Montones: anverso, reverso y siguiente billete
 - [x] (Claude) Los billetes giran como papel
-- [ ] Desplegar y comprobar
+- [x] Desplegar y comprobar
