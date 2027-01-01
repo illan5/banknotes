@@ -1,6 +1,8 @@
 import { adminRequest } from "./admin-request";
+import { detectCorners } from "./corners";
 import { cropPhoto, encodePhoto, loadPhoto, rotatePhoto, type Point } from "./photo";
 
+type Source = "camera" | "gallery";
 type Side = "front" | "back";
 type Step = "pick" | "crop" | "details";
 interface Shot {
@@ -16,24 +18,29 @@ const ARROWS: Record<string, Point> = {
   ArrowDown: [0, 1],
 };
 const KEY_STEP = 0.004;
+const LENS_ZOOM = 3; // times bigger than on the screen
 
 class BanknoteEditor extends HTMLElement {
   private messages: Record<string, string> = {};
   private shots: Partial<Record<Side, Shot>> = {};
   private side: Side = "front";
+  private source: Source = "camera";
   private photo?: HTMLCanvasElement;
   private corners: Point[] = [];
+  private encoding: Promise<void> = Promise.resolve();
   private removesBack = false;
   private hasChanges = false;
+  private hasSuggested = false;
+  private edited = new Set<string>(); // fields typed by hand since the last suggestion
 
   connectedCallback() {
     this.messages = JSON.parse(this.dataset.messages!);
     const on = (selector: string, handler: () => void) =>
       this.find(selector).addEventListener("click", handler);
 
-    for (const source of ["camera", "gallery"]) {
+    for (const source of ["camera", "gallery"] as const) {
       const input = this.find<HTMLInputElement>(`[data-file="${source}"]`);
-      on(`[data-open="${source}"]`, () => input.click());
+      on(`[data-open="${source}"]`, () => this.openSource(source));
       input.addEventListener("change", () => {
         const file = input.files?.[0];
         input.value = "";
@@ -55,6 +62,11 @@ class BanknoteEditor extends HTMLElement {
     addEventListener("beforeunload", (event) => {
       if (this.hasChanges) event.preventDefault();
     });
+  }
+
+  private openSource(source: Source) {
+    this.source = source;
+    this.find(`[data-file="${source}"]`).click();
   }
 
   private find<T = HTMLElement>(selector: string) {
@@ -126,7 +138,9 @@ class BanknoteEditor extends HTMLElement {
     this.photo?.remove();
     this.photo = photo;
     this.find(".stage").insertAdjacentElement("afterbegin", photo);
-    this.corners = START_CORNERS.map(([x, y]): Point => [x, y]);
+    const detected = detectCorners(photo);
+    this.corners = detected ?? START_CORNERS.map(([x, y]): Point => [x, y]);
+    this.find("[data-crop-text]").textContent = this.messages[detected ? "cropDetected" : "cropText"];
     this.drawCorners();
   }
 
@@ -140,7 +154,44 @@ class BanknoteEditor extends HTMLElement {
     this.querySelector("[data-shade]")!.setAttribute("d", `M0 0H100V100H0Z${path}`);
   }
 
+  // The finger hides the corner, so a magnifying glass shows it above
+  private showLens(i: number) {
+    const lens = this.find<HTMLCanvasElement>("[data-lens]");
+    const photo = this.photo!;
+    const shown = photo.getBoundingClientRect();
+    const [x, y] = this.corners[i];
+    lens.hidden = false;
+    const size = lens.offsetWidth;
+    const left = Math.min(shown.width - size / 2, Math.max(size / 2, x * shown.width));
+    // Near the top there is no room above
+    const above = y * shown.height - size - 34;
+    const isOutside = shown.top + above < 0;
+    lens.style.left = `${isOutside ? (x < 0.5 ? shown.width - size / 2 : size / 2) : left}px`;
+    lens.style.top = `${isOutside ? Math.max(0, -shown.top) : above}px`;
+
+    const density = Math.min(3, devicePixelRatio || 1);
+    lens.width = lens.height = Math.round(size * density);
+    const context = lens.getContext("2d")!;
+    const scale = (shown.width / photo.width) * LENS_ZOOM * density;
+    const middle = lens.width / 2;
+    const place = ([px, py]: Point): Point => [
+      middle + (px - x) * photo.width * scale,
+      middle + (py - y) * photo.height * scale,
+    ];
+    context.fillStyle = "#1a0d04";
+    context.fillRect(0, 0, lens.width, lens.height);
+    context.drawImage(photo, ...place([0, 0]), photo.width * scale, photo.height * scale);
+    context.beginPath();
+    context.moveTo(...place(this.corners[(i + 3) % 4]));
+    context.lineTo(middle, middle);
+    context.lineTo(...place(this.corners[(i + 1) % 4]));
+    context.strokeStyle = getComputedStyle(this).getPropertyValue("--mark");
+    context.lineWidth = 2 * density;
+    context.stroke();
+  }
+
   private setUpCorners() {
+    const lens = this.find("[data-lens]");
     const stage = this.find(".stage");
     this.querySelectorAll<HTMLElement>(".corner").forEach((handle, i) => {
       // Distance from the finger to the corner, so it does not jump when grabbed
@@ -149,6 +200,7 @@ class BanknoteEditor extends HTMLElement {
         const clamp = (value: number) => Math.min(1, Math.max(0, value));
         this.corners[i] = [clamp(x), clamp(y)];
         this.drawCorners();
+        this.showLens(i);
       };
       const position = (event: PointerEvent): Point => {
         const box = stage.getBoundingClientRect();
@@ -158,7 +210,11 @@ class BanknoteEditor extends HTMLElement {
         handle.setPointerCapture(event.pointerId);
         const [x, y] = position(event);
         grip = [this.corners[i][0] - x, this.corners[i][1] - y];
+        this.showLens(i);
       });
+      for (const event of ["lostpointercapture", "blur"]) {
+        handle.addEventListener(event, () => (lens.hidden = true));
+      }
       handle.addEventListener("pointermove", (event) => {
         if (!handle.hasPointerCapture(event.pointerId)) return;
         const [x, y] = position(event);
@@ -175,27 +231,45 @@ class BanknoteEditor extends HTMLElement {
   }
 
   private async crop() {
+    const { side, photo } = this;
+    const isFirst = !this.hasPhoto(side);
+    const goesToBack = side === "front" && isFirst;
     const button = this.find<HTMLButtonElement>("[data-crop]");
     button.disabled = true;
     try {
-      const cropped = cropPhoto(this.photo!, this.corners);
+      const cropped = cropPhoto(photo!, this.corners);
       if (!cropped) return this.notify(this.messages.badCorners);
-      const shot: Shot = {
-        cropped: await encodePhoto(cropped, 0.88),
-        original: await encodePhoto(this.photo!, 0.82),
-      };
-      const wasNew = !this.hasPhoto(this.side);
-      this.hasChanges = true;
-      this.shots[this.side] = shot;
-      this.showShot(this.side, shot.cropped);
-      // After the first front photo comes the back; otherwise, the form
-      if (this.side === "front" && wasNew) this.pick("back");
-      else this.show("details");
+      // After the first front photo comes the back. Browsers only open the camera during the
+      // click, so it cannot wait for the encoding.
+      if (goesToBack) {
+        this.pick("back");
+        this.openSource(this.source);
+      }
+      this.encoding = this.keepShot(side, cropped, photo!);
+      await this.encoding;
+      if (goesToBack) return;
+      this.show("details");
+      // A new banknote with both photos fills itself in: only once, because it costs money, and
+      // not over something already typed
+      const isNew = this.dataset.method === "POST";
+      if (side === "back" && isNew && !this.hasSuggested && this.edited.size === 0) void this.suggest();
     } catch {
+      if (goesToBack) this.pick("front");
       this.notify(this.messages.badPhoto);
     } finally {
       button.disabled = false;
     }
+  }
+
+  private async keepShot(side: Side, cropped: HTMLCanvasElement, photo: HTMLCanvasElement) {
+    await this.encoding.catch(() => {}); // the front may still be on its way
+    const shot: Shot = {
+      cropped: await encodePhoto(cropped, 0.88),
+      original: await encodePhoto(photo, 0.82),
+    };
+    this.hasChanges = true;
+    this.shots[side] = shot;
+    this.showShot(side, shot.cropped);
   }
 
   private setUpForm() {
@@ -205,7 +279,12 @@ class BanknoteEditor extends HTMLElement {
     country.addEventListener("change", () => {
       currency.value = country.selectedOptions[0]?.dataset.currency ?? "";
     });
-    form.addEventListener("input", () => (this.hasChanges = true));
+    form.addEventListener("input", (event) => {
+      this.hasChanges = true;
+      const { name } = event.target as HTMLInputElement;
+      this.edited.add(name);
+      if (name === "country") this.edited.add("currency"); // it follows the country
+    });
     // Enter in a field must not publish by accident
     form.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
@@ -217,15 +296,20 @@ class BanknoteEditor extends HTMLElement {
     });
   }
 
-  // Replaces what the form has. A field without a suggestion stays as it was.
+  // Replaces what the form has. A field without a suggestion, or typed while waiting, stays as it was.
   private async suggest() {
     const status = this.find("[data-suggest-status]");
     const say = (message: string) => (status.textContent = this.messages[message]);
 
     const button = this.find<HTMLButtonElement>("[data-suggest]");
+    const loader = this.find("[data-loader]");
     button.disabled = true;
+    loader.hidden = false;
+    this.edited.clear();
+    this.hasSuggested = true;
     say("suggesting");
     try {
+      await this.encoding;
       const data = new FormData();
       for (const side of ["front", "back"] as const) {
         if (!this.hasPhoto(side)) continue;
@@ -244,7 +328,7 @@ class BanknoteEditor extends HTMLElement {
       let filled = 0;
       for (const name of ["country", "currency", "denomination", "year", "serial", "description"]) {
         const value = suggestion[name];
-        if (typeof value !== "string") continue;
+        if (typeof value !== "string" || this.edited.has(name)) continue;
         this.find<HTMLInputElement>(`form [name="${name}"]`).value = value;
         filled++;
       }
@@ -253,6 +337,7 @@ class BanknoteEditor extends HTMLElement {
     } catch {
       say("suggestFailed");
     } finally {
+      loader.hidden = true;
       button.disabled = false;
     }
   }
@@ -276,6 +361,7 @@ class BanknoteEditor extends HTMLElement {
 
   private async save(form: HTMLFormElement, status: string) {
     this.notify();
+    await this.encoding.catch(() => {});
     const data = new FormData(form);
     data.set("status", status);
     for (const [side, shot] of Object.entries(this.shots)) {

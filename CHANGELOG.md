@@ -6,6 +6,18 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.4.0 - 2027-01-01
+
+Adding a banknote takes fewer steps:
+
+- The corners of the banknote are found automatically in the photo. Any of them can still be
+  dragged. It works best on a plain, dark table.
+- A magnifying glass shows the corner while it is dragged.
+- The corners and the outline are bright pink, easy to see on any banknote.
+- After cropping the front, the camera opens again for the back.
+- With both photos ready, Claude starts filling in the details of a new banknote. Whatever is
+  typed meanwhile is kept.
+
 ## 1.3.1 - 2027-01-01
 
 - The serial number is listed with the other details of the banknote, above its story.

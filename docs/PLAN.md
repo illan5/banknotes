@@ -98,3 +98,12 @@ Con una migración (`0009_serial_number.sql`): se aplica antes de desplegar.
 - [x] (Claude) Número de serie: lo lee "Rellenar con IA" o se escribe a mano; en el panel y con los demás datos en la página del billete (1.3.1)
 - [x] Desplegar y comprobar (1.3.0 y 1.3.1)
 - [x] (Claude) Añadir el número a los 24 billetes que ya estaban
+
+## Versión 1.4.0
+Sin migraciones. Subir un billete con menos pasos.
+- [x] (Claude) Las esquinas se detectan solas en el navegador, sin IA; si no se ven claras, se ponen a mano
+- [x] (Claude) Lupa al arrastrar una esquina, y esquinas y líneas en fucsia
+- [x] (Claude) Tras recortar el anverso se abre la cámara para el reverso
+- [x] (Claude) Con las dos fotos de un billete nuevo, "Rellenar con IA" empieza solo, una única vez
+- [ ] Desplegar y comprobar
+- [ ] (Tú) Subir un billete desde el móvil: que la cámara se abra sola para el reverso

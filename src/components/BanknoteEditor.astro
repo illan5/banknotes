@@ -37,6 +37,8 @@ const messages = {
   backText: t("editor.backText"),
   cropFront: t("editor.cropFront"),
   cropBack: t("editor.cropBack"),
+  cropText: t("editor.cropText"),
+  cropDetected: t("editor.cropDetected"),
   badPhoto: t("editor.badPhoto"),
   badCorners: t("editor.badCorners"),
   invalid: t("editor.invalid"),
@@ -74,13 +76,14 @@ const messages = {
 
   <section data-step="crop" hidden>
     <h1 tabindex="-1" data-crop-title></h1>
-    <p>{t("editor.cropText")}</p>
+    <p data-crop-text>{t("editor.cropText")}</p>
     <div class="stage">
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <path data-shade fill-rule="evenodd" fill="#1a0d04" opacity="0.55"></path>
-        <path data-outline fill="none" stroke="#fff" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
+        <path data-outline fill="none" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
       </svg>
       {CORNERS.map((label) => <button type="button" class="corner" aria-label={label} />)}
+      <canvas class="lens" data-lens hidden aria-hidden="true"></canvas>
     </div>
     <div class="actions">
       <button type="button" class="button" data-crop>{t("editor.crop")}</button>
@@ -118,7 +121,10 @@ const messages = {
     </div>
     <div class="suggest">
       <button type="button" class="button plain" data-suggest>{t("editor.suggest")}</button>
-      <p role="status" data-suggest-status>{t("editor.suggestHint")}</p>
+      <div class="progress">
+        <span class="loader" data-loader hidden></span>
+        <p role="status" data-suggest-status>{t("editor.suggestHint")}</p>
+      </div>
       <div data-sources hidden>
         <strong>{t("editor.sources")}</strong>
         <ul></ul>
@@ -213,6 +219,7 @@ const messages = {
 
 <style>
   banknote-editor {
+    --mark: #ff00c8; /* on no banknote, and easy to see on any */
     display: block;
     max-width: 640px;
     margin: 0 auto;
@@ -268,6 +275,21 @@ const messages = {
     max-width: 100%;
     max-height: 66vh;
   }
+  [data-outline] {
+    stroke: var(--mark);
+  }
+  .stage .lens {
+    position: absolute;
+    z-index: 1;
+    width: 132px;
+    height: 132px;
+    max-width: none;
+    transform: translateX(-50%);
+    border: 3px solid var(--mark);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5px #1a0d04, 0 6px 16px rgb(0 0 0 / 0.5);
+    pointer-events: none;
+  }
   .stage svg {
     position: absolute;
     inset: 0;
@@ -280,9 +302,10 @@ const messages = {
     height: 48px;
     margin: -24px 0 0 -24px;
     padding: 0;
-    border: 3px solid #fff;
+    border: 3px solid var(--mark);
     border-radius: 50%;
-    background: rgb(122 16 48 / 0.15);
+    background: none;
+    box-shadow: 0 0 0 1.5px rgb(26 13 4 / 0.7), inset 0 0 0 1.5px rgb(26 13 4 / 0.7);
     cursor: grab;
     touch-action: none;
   }
@@ -297,6 +320,25 @@ const messages = {
     display: grid;
     gap: 8px;
     margin-bottom: 26px;
+  }
+  .progress {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .loader {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 3px solid rgb(42 24 11 / 0.25);
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: turn 0.9s linear infinite;
+  }
+  @keyframes turn {
+    to {
+      transform: rotate(1turn);
+    }
   }
   .suggest ul {
     margin: 4px 0 0;

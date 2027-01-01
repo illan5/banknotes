@@ -33,8 +33,8 @@ UI framework, no separate backend and very little to maintain. The interface is 
 - **A map to fill in.** Countries light up when their currency joins the collection, checked against
   the official ISO 4217 list.
 - **Value in euros**, with exchange rates refreshed every day.
-- **Notes added from a phone.** Mark the four corners in a photo and the browser straightens and
-  crops it, with a perspective transform written for the project.
+- **Notes added from a phone.** The browser finds the four corners of the note in a photo, then
+  straightens and crops it. Both steps are written for the project, without libraries or AI.
 - **Catalogue entries researched by Claude**, with links to the sources.
 - **Portraits of friends**, engraved like the ones on real banknotes.
 
