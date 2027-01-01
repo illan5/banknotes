@@ -5,14 +5,16 @@ export interface BanknoteInput {
   currencyCode: string;
   denomination: number;
   year: number | null;
+  serialNumber: string | null;
   friendName: string | null;
   description: string | null;
   status: "draft" | "published";
 }
 
-export type FieldName = "country" | "currency" | "denomination" | "year" | "friend" | "description" | "status";
+export type FieldName = "country" | "currency" | "denomination" | "year" | "serial" | "friend" | "description" | "status";
 
 export const MAX_FRIEND_NAME = 60;
+export const MAX_SERIAL = 30;
 export const MAX_DESCRIPTION = 1000;
 export const MIN_YEAR = 1600;
 
@@ -48,6 +50,11 @@ export function parseBanknote(
   const year = yearText ? Number(yearText) : null;
   check("year", !yearText || (/^\d{4}$/.test(yearText) && year! >= MIN_YEAR && year! <= currentYear + 1));
 
+  // Some countries print letters or digits of their own alphabet. A number copied from the site
+  // brings invisible direction marks.
+  const serialNumber = text("serial").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim();
+  check("serial", serialNumber.length <= MAX_SERIAL && /^[\p{L}\p{M}\p{N} ./*-]*$/u.test(serialNumber));
+
   const friendName = parseFriendName(text("friend"));
   check("friend", friendName !== null || !text("friend"));
   const description = text("description");
@@ -62,6 +69,7 @@ export function parseBanknote(
       currencyCode,
       denomination,
       year,
+      serialNumber: serialNumber || null,
       friendName,
       description: description || null,
       status: status as BanknoteInput["status"],

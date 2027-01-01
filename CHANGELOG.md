@@ -6,6 +6,12 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.3.0 - 2027-01-01
+
+- Each banknote can have its serial number, in small print on its page and in the admin panel.
+- Claude reads the serial number from either side when it fills in the details. It can also be
+  typed or corrected by hand.
+
 ## 1.2.1 - 2026-12-31
 
 - The admin panel is back on the same wooden table as the site, with scissors and glue at the top.

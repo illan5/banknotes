@@ -33,8 +33,9 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
   pending_drawing_key (private until an admin approves them), invite_hash, invite_expires_at.
   Every uploaded portrait becomes an engraving (Workers AI, `src/lib/drawing.ts`). Only an admin
   can publish the original instead, and the upload page must keep saying so
-- `banknotes`: id, currency_code, country_code, denomination, year, friend_id,
+- `banknotes`: id, currency_code, country_code, denomination, year, serial_number, friend_id,
   front_photo_key, back_photo_key, status (draft | published), created_at.
+  `serial_number` is text as printed, read by the AI or typed, NULL when not known.
   `year` is when that design was put into circulation in its country, never a year printed
   on the note. `created_at` is when it was added to the collection: set once, never edited
 - `banknote_translations`: banknote_id, locale, description

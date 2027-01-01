@@ -12,6 +12,7 @@ export interface Banknote {
   countryCode: string;
   denomination: number;
   year: number | null;
+  serialNumber: string | null;
   friend: Friend | null;
   frontPhotoKey: string | null;
   backPhotoKey: string | null;
@@ -35,6 +36,7 @@ interface Row {
   country_code: string;
   denomination: number;
   year: number | null;
+  serial_number: string | null;
   friend_id: number | null;
   friend_name: string | null;
   front_photo_key: string | null;
@@ -48,7 +50,7 @@ interface Row {
 }
 
 const selectBanknotes = (friendName: string) => `
-  SELECT b.id, b.currency_code, b.country_code, b.denomination, b.year, b.friend_id,
+  SELECT b.id, b.currency_code, b.country_code, b.denomination, b.year, b.serial_number, b.friend_id,
          ${friendName} AS friend_name, b.front_photo_key, b.back_photo_key, bt.description,
          b.status, b.created_at, c.is_active, ct.name, r.units_per_eur
   FROM banknotes b
@@ -79,6 +81,7 @@ const toBanknote = (row: Row): Banknote => ({
   countryCode: row.country_code,
   denomination: row.denomination,
   year: row.year,
+  serialNumber: row.serial_number,
   friend:
     row.friend_id !== null && row.friend_name !== null
       ? { id: row.friend_id, name: row.friend_name }

@@ -5,7 +5,7 @@ import type { ValidImage } from "./images";
 const MODEL = "claude-opus-5-6";
 const MAX_SEARCHES = 3; // most of the cost is reading the results
 const MAX_RESUMES = 3;
-const FIELDS = ["country", "currency", "denomination", "year", "description"] as const;
+const FIELDS = ["country", "currency", "denomination", "year", "serial", "description"] as const;
 
 export interface Source {
   url: string;
@@ -18,8 +18,8 @@ export type Suggestion = Record<(typeof FIELDS)[number], string | null> & { sour
 const PROMPT = `These are photos of one banknote: the front and, if there is a second photo, the back.
 Write its entry for the catalogue of a private collection, in two steps.
 
-1. Recognise which banknote it is: country, currency, face value and series. The photos are only
-   for this step.
+1. Recognise which banknote it is: country, currency, face value and series. Read its serial
+   number too. The photos are only for this step.
 2. Search the web for that exact banknote and series, and take the year and the description from
    what you find. Prefer the central bank that issued it, then encyclopedias and banknote
    catalogues. If the people, buildings, bridges, artworks, animals or places on it need it,
@@ -33,6 +33,11 @@ Fields:
 - year: the year when this design (the series or type) was first put into circulation in its
   country, according to your sources. Never a year printed on the banknote: those are usually the
   date of a law, a signature or a print run.
+- serial: the serial number, the one that is different on every banknote of the series. It can be on
+  the front, on the back or on both, often printed twice: compare every copy. Write it as printed,
+  from left to right, with its letters in their own alphabet and its spaces. If one copy uses Western digits, use that
+  one. It is not the year, a law number, a plate number or a printer code. Never guess or complete
+  a character: if any of them is not clear in the photos, use null.
 - description: in Spanish, three to five sentences, between 350 and 700 characters. Say who or
   what appears on each side, with names, and why it matters: what that person did, where that
   bridge is, who the artist was, what the theme of the series is. Only facts found in your
@@ -56,6 +61,7 @@ const SCHEMA = {
     currency: nullable("string", "ISO 4217 code"),
     denomination: nullable("number", "Face value"),
     year: nullable("integer", "Year this design was first put into circulation, from the sources"),
+    serial: nullable("string", "Serial number as printed, null unless every character is clear"),
     description: nullable("string", "In Spanish, from the sources"),
     sources: { type: "array", items: { type: "string" }, description: "URLs of search results" },
   },
@@ -97,6 +103,7 @@ export function checkSuggestion(answer: unknown, found: Source[]): Suggestion {
     country: read("country"),
     currency: read("currency"),
     denomination: read("denomination"),
+    serial: read("serial"),
     year: isDocumented ? read("year") : null,
     description: isDocumented ? read("description") : null,
     sources,

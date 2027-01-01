@@ -125,9 +125,9 @@ export function createBanknote(
       addFriend(input.friendName),
       env.DB.prepare(
         `INSERT INTO banknotes (currency_code, country_code, denomination, year, friend_id,
-                                front_photo_key, back_photo_key, status, created_at)
-         VALUES (?1, ?2, ?3, ?4, ${FRIEND_ID}, ?6, ?7, ?8, ?9)`,
-      ).bind(...fields(input), frontKey, backKey, input.status, new Date().toISOString()),
+                                front_photo_key, back_photo_key, status, created_at, serial_number)
+         VALUES (?1, ?2, ?3, ?4, ${FRIEND_ID}, ?6, ?7, ?8, ?9, ?10)`,
+      ).bind(...fields(input), frontKey, backKey, input.status, new Date().toISOString(), input.serialNumber),
     ];
     if (input.description) {
       statements.push(
@@ -166,9 +166,9 @@ export async function updateBanknote(
          SET currency_code = ?1, country_code = ?2, denomination = ?3, year = ?4,
              friend_id = ${FRIEND_ID}, front_photo_key = coalesce(?6, front_photo_key),
              back_photo_key = CASE WHEN ?8 THEN ?7 ELSE coalesce(?7, back_photo_key) END,
-             status = ?9
+             status = ?9, serial_number = ?11
          WHERE id = ?10`,
-      ).bind(...fields(input), frontKey, backKey, removeBack ? 1 : 0, input.status, id),
+      ).bind(...fields(input), frontKey, backKey, removeBack ? 1 : 0, input.status, id, input.serialNumber),
       env.DB.prepare("DELETE FROM banknote_translations WHERE banknote_id = ? AND locale = ?").bind(
         id,
         locale,

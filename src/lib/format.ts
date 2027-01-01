@@ -35,5 +35,8 @@ export function formatDenomination(amount: number, currencyCode: string): string
   return `${formatNumber(amount)} ${unit ?? currencyCode}`;
 }
 
+// Left to right as printed, also with Arabic letters, which browsers would put in another order
+export const formatSerial = (serial: string) => `\u202d${serial}\u202c`;
+
 const regions = new Intl.DisplayNames(locale, { type: "region" });
 export const formatCountry = (code: string) => regions.of(code) ?? code;

@@ -242,7 +242,7 @@ class BanknoteEditor extends HTMLElement {
       };
       this.showSources(sources);
       let filled = 0;
-      for (const name of ["country", "currency", "denomination", "year", "description"]) {
+      for (const name of ["country", "currency", "denomination", "year", "serial", "description"]) {
         const value = suggestion[name];
         if (typeof value !== "string") continue;
         this.find<HTMLInputElement>(`form [name="${name}"]`).value = value;

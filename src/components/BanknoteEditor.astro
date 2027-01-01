@@ -1,7 +1,7 @@
 ---
 import { t } from "../i18n";
 import { getFormOptions } from "../lib/admin";
-import { MAX_DESCRIPTION, MAX_FRIEND_NAME, MIN_YEAR } from "../lib/banknote-input";
+import { MAX_DESCRIPTION, MAX_FRIEND_NAME, MAX_SERIAL, MIN_YEAR } from "../lib/banknote-input";
 import type { Banknote } from "../lib/collection";
 import { formatCountry, formatDateTime, formatDenomination } from "../lib/format";
 
@@ -158,6 +158,11 @@ const messages = {
           max={new Date().getUTCFullYear() + 1}
         />
         <small>{t("editor.yearHint")}</small>
+      </label>
+      <label class="wide">
+        {t("editor.serial")}
+        <input name="serial" value={note?.serialNumber} maxlength={MAX_SERIAL} autocomplete="off" autocapitalize="characters" spellcheck="false" />
+        <small>{t("editor.serialHint")}</small>
       </label>
       <label class="wide">
         {t("editor.friend")}
@@ -366,6 +371,10 @@ const messages = {
     background-repeat: no-repeat;
     background-size: 13px;
     text-overflow: ellipsis;
+  }
+  /* In the order it is printed, also with Arabic letters */
+  [name="serial"] {
+    unicode-bidi: bidi-override;
   }
   [aria-invalid="true"] {
     border: 2.5px solid var(--red);

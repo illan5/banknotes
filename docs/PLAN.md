@@ -72,7 +72,7 @@ Estado: versión 1.1.0 publicada en billetesdelola.com, repo público en github.
 - [x] Escaneo de secretos y push protection activos en GitHub
 - [x] (Claude) Cabeceras de seguridad en las páginas públicas
 - [x] (Claude) `npm run backup`: copia de D1 y de las fotos, fuera del repo
-- [ ] (Tú) Hacer la primera copia con `npm run backup` y repetirla de vez en cuando
+- [x] (Tú) Hacer la primera copia con `npm run backup` y repetirla de vez en cuando
 - [x] Comprobar que la tarea diaria guarda los cambios a euros en producción
 
 ## Versión 1.1.0
@@ -92,3 +92,9 @@ Con una migración (`0008_friend_display_name.sql`): se aplica antes de desplega
 - [x] (Claude) Panel: tijeras y pegamento sobre la misma madera (1.2.1), valor total en euros (privado) y enlace a Billetes en el menú
 - [x] Desplegar y comprobar (1.2.0 y 1.2.1)
 - [x] (Tú) Elegir en Amigos cómo se muestra cada persona
+
+## Versión 1.3.0
+Con una migración (`0009_serial_number.sql`): se aplica antes de desplegar.
+- [x] (Claude) Número de serie: lo lee "Rellenar con IA" o se escribe a mano; en el panel y, en letra pequeña, en la página del billete
+- [ ] Desplegar y comprobar
+- [ ] (Tú) Añadir el número a los billetes que ya estaban, si quieres

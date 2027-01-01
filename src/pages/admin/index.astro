@@ -3,7 +3,7 @@ import BanknotePhoto from "../../components/BanknotePhoto.astro";
 import { plural, t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAllBanknotes, sumEuros, type Banknote } from "../../lib/collection";
-import { formatCountry, formatDenomination, formatEuros } from "../../lib/format";
+import { formatCountry, formatDenomination, formatEuros, formatSerial } from "../../lib/format";
 import { countPendingPhotos } from "../../lib/friends";
 
 const [banknotes, pending] = await Promise.all([getAllBanknotes(), countPendingPhotos()]);
@@ -21,6 +21,7 @@ const details = (note: Banknote) =>
   [
     formatDenomination(note.denomination, note.currencyCode),
     note.year,
+    note.serialNumber && t("banknote.serial", { number: formatSerial(note.serialNumber) }),
     note.friend && t("group.from", { people: note.friend.name }),
   ]
     .filter(Boolean)
