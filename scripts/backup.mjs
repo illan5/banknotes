@@ -35,6 +35,7 @@ const TABLES = [
   "friends",
   "banknotes",
   "banknote_translations",
+  "site_texts",
 ];
 const known = new Set([...TABLES, "d1_migrations"]);
 const { rows: existing } = await query("SELECT name FROM sqlite_master WHERE type = 'table'");

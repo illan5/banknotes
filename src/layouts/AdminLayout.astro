@@ -13,7 +13,7 @@ const path = Astro.url.pathname;
 const sections = [
   { url: "/admin", label: t("admin.banknotes"), isCurrent: path === "/admin" || path.startsWith("/admin/banknotes") },
   { url: "/admin/friends", label: t("friends.title"), isCurrent: path.startsWith("/admin/friends") },
-  { url: "/admin/portrait", label: t("admin.portrait"), isCurrent: path.startsWith("/admin/portrait") },
+  { url: "/admin/about", label: t("admin.about"), isCurrent: path.startsWith("/admin/about") },
 ];
 ---
 

@@ -9,6 +9,7 @@ export interface FriendSummary extends Friend {
   banknotes: number; // drafts included
   photoKey: string | null;
   showsOriginal: number;
+  isOwner: number; // her photo is the portrait of the about page
   hasDrawing: number;
   pendingPhotoKey: string | null;
   pendingDrawingKey: string | null;
@@ -18,7 +19,7 @@ export interface FriendSummary extends Friend {
 export async function getAllFriends(): Promise<FriendSummary[]> {
   const { results } = await env.DB.prepare(
     `SELECT f.id, f.name, coalesce(f.display_name, f.name) AS displayName, count(b.id) AS banknotes, f.photo_key AS photoKey,
-            f.shows_original AS showsOriginal,
+            f.shows_original AS showsOriginal, f.is_owner AS isOwner,
             f.drawing_key IS NOT NULL AS hasDrawing, f.pending_photo_key AS pendingPhotoKey,
             f.pending_drawing_key AS pendingDrawingKey,
             iif(f.invite_expires_at > ?, f.invite_expires_at, NULL) AS inviteExpiresAt

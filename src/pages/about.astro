@@ -1,19 +1,27 @@
 ---
 import lola from "../assets/lola.svg?url";
 import CollectionProgress from "../components/CollectionProgress.astro";
+import FlipBanknote from "../components/FlipBanknote.astro";
 import PassportPhoto from "../components/PassportPhoto.astro";
 import { t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
-import { getCollection } from "../lib/collection";
+import { getAboutTexts, splitParagraphs } from "../lib/about-texts";
+import { findFirstBanknote, getCollection } from "../lib/collection";
+import { formatDenomination } from "../lib/format";
 import { getPortrait } from "../lib/portrait";
 
-const [{ groups, activeCurrencies }, photo] = await Promise.all([getCollection(), getPortrait()]);
+const [{ groups, activeCurrencies }, photo, texts] = await Promise.all([
+  getCollection(),
+  getPortrait(),
+  getAboutTexts(),
+]);
+const first = findFirstBanknote(groups);
 const collected = groups.filter((group) => group.isActive).length;
 ---
 
 <Layout title={t("nav.about")} section="about" rateDate={null}>
   <article>
-    <h1>{t("about.title")}</h1>
+    <h1>{texts.title}</h1>
     {/* A shortcut to the panel from a phone. Cloudflare Access protects it as always */}
     <a class="portrait" href="/admin" rel="nofollow" aria-label={t("about.adminLink")}>
       <PassportPhoto
@@ -22,12 +30,22 @@ const collected = groups.filter((group) => group.isActive).length;
         isDrawing={photo?.isDrawing}
       />
     </a>
-    <p>{t("about.start")}</p>
-    <p>{t("about.tradition")}</p>
+    {splitParagraphs(texts.story).map((text) => <p>{text}</p>)}
     <p><a href="/friends">{t("about.friends")}</a></p>
-    <h2>{t("about.planTitle")}</h2>
-    <p>{t("about.plan")}</p>
-    <p class="hand">{t("about.signature")}</p>
+    {
+      first && (
+        <div class="first">
+          <FlipBanknote note={first} />
+          <p>
+            {t("about.first")}{" "}
+            <a href={`/banknotes/${first.id}`}>{formatDenomination(first.denomination, first.currencyCode)}</a>
+          </p>
+        </div>
+      )
+    }
+    {texts.planTitle && <h2>{texts.planTitle}</h2>}
+    {splitParagraphs(texts.plan).map((text) => <p>{text}</p>)}
+    {texts.signature && <p class="hand">{texts.signature}</p>}
     <CollectionProgress {collected} active={activeCurrencies} />
   </article>
 </Layout>
@@ -60,6 +78,15 @@ const collected = groups.filter((group) => group.isActive).length;
   }
   article a {
     font-weight: 600;
+  }
+  .first {
+    --max-height: 300px;
+    clear: both;
+    display: grid;
+    gap: 14px;
+    max-width: 460px;
+    margin: 40px auto;
+    text-align: center;
   }
   .hand {
     width: fit-content;

@@ -19,12 +19,12 @@ const TILTS = [-4, 3, -2, 4, -3];
     friends.map((friend) => (
       <section id={`friend-${friend.id}`}>
         <div class="who">
-          {friend.photoKey && (
+          {friend.photo && (
             <div class="portrait" style={`--tilt: ${TILTS[friend.id % TILTS.length]}deg`}>
               <PassportPhoto
-                src={`/photos/${friend.photoKey}`}
+                src={friend.photo.url}
                 alt={t("friends.photoAlt", { name: friend.name })}
-                isDrawing={friend.isDrawing}
+                isDrawing={friend.photo.isDrawing}
               />
             </div>
           )}

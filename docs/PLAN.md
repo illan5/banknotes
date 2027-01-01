@@ -118,3 +118,12 @@ Sin migraciones.
 - [x] (Claude) Botón "Guardar los dos" en el aviso de billete repetido (1.5.1)
 - [x] Desplegar y comprobar la 1.5.1
 - [x] (Claude) El montón con el primer billete de la colección cierra la portada (1.5.2)
+
+## Versión 1.6.0
+Con una migración (`0010_about_page.sql`): se aplica antes de desplegar.
+- [x] (Claude) La IA solo empieza sola en billetes nuevos: comprobado que no lo hace al editar, recortar o cambiar fotos
+- [x] (Claude) Lola sale en Amigos con el retrato de «Sobre Lola»
+- [x] (Claude) Textos de «Sobre Lola» editables en el panel, y el primer billete de la colección en la página
+- [x] (Claude) Montones: anverso, reverso y siguiente billete
+- [x] (Claude) Los billetes giran como papel
+- [ ] Desplegar y comprobar

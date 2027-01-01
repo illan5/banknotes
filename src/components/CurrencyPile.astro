@@ -66,6 +66,7 @@ const detail = isSingle
 </currency-pile>
 
 <script>
+  import { PaperSheet } from "../scripts/paper-sheet";
   import { onSwipe } from "../scripts/swipe";
 
   const LAST_PLACE = 3; // places 0 to 2 can be seen; the rest wait under them
@@ -74,7 +75,7 @@ const detail = isSingle
   class CurrencyPile extends HTMLElement {
     // From top to bottom
     private layers = [...this.querySelectorAll<HTMLElement>(".layer")];
-    private angles = new Map(this.layers.map((layer) => [layer, 0]));
+    private sheets = new Map(this.layers.map((layer) => [layer, new PaperSheet(layer)]));
     private leaving = new Set<HTMLElement>();
 
     connectedCallback() {
@@ -83,7 +84,7 @@ const detail = isSingle
       onSwipe(this, {
         canStart: (event) => event.clientY < place.getBoundingClientRect().bottom,
         move: (dx) => this.drag(dx),
-        end: (direction) => (direction ? this.turn(direction) : this.release(this.layers[0])),
+        end: (direction) => (direction ? this.turn(direction) : this.release()),
       });
       // The rest of the banknote is the link
       this.addEventListener("click", (event) => {
@@ -92,7 +93,7 @@ const detail = isSingle
       const button = this.querySelector("button")!;
       button.hidden = false;
       button.addEventListener("click", () => this.turn(-1));
-      if (this.dataset.hint === "true") this.hint(place);
+      if (this.dataset.hint === "true" && matchMedia("(hover: none)").matches) this.hint(place);
     }
 
     private hint(place: HTMLElement) {
@@ -100,55 +101,52 @@ const detail = isSingle
         ([entry]) => {
           if (!entry.isIntersecting) return;
           observer.disconnect();
-          this.classList.add("nudge");
+          this.sheets.get(this.layers[0])!.hint(700);
         },
         { threshold: 0.9 },
       );
       observer.observe(place);
-      this.addEventListener("animationend", () => this.classList.remove("nudge"));
     }
 
-    private setAngle(layer: HTMLElement, degrees: number) {
-      const angle = layer.dataset.turns === "true" ? degrees : 0;
-      layer.style.setProperty("--angle", `${angle}deg`);
-      layer.classList.toggle("turned", Math.round(angle / 180) % 2 !== 0);
+    // The front comes first, then the back, and then the next banknote
+    private turnsNext(layer: HTMLElement) {
+      const isSingle = this.layers.length === 1;
+      return layer.dataset.turns === "true" && (isSingle || !this.sheets.get(layer)!.showsBack);
     }
 
     private drag(dx: number) {
-      this.classList.remove("nudge");
       const [top] = this.layers;
-      const isSingle = this.layers.length === 1;
       const progress = Math.max(-1, Math.min(1, dx / (top.offsetWidth * 0.8)));
+      if (this.turnsNext(top)) return this.sheets.get(top)!.hold(progress * 180);
       top.classList.add("dragging");
-      this.setAngle(top, this.angles.get(top)! + progress * (isSingle ? 180 : 90));
-      if (!isSingle) top.style.setProperty("--x", `${dx}px`);
+      top.style.setProperty("--x", `${dx}px`);
+      if (top.dataset.turns === "true") this.sheets.get(top)!.hold(progress * 50);
     }
 
-    private release(layer: HTMLElement) {
-      layer.classList.remove("dragging", "leaving");
-      layer.style.removeProperty("--x");
-      this.setAngle(layer, this.angles.get(layer)!);
+    private release() {
+      const [top] = this.layers;
+      top.classList.remove("dragging");
+      top.style.removeProperty("--x");
+      if (top.dataset.turns === "true") this.sheets.get(top)!.drop(0);
     }
 
     private turn(direction: number) {
-      this.classList.remove("nudge");
       const [top] = this.layers;
-      const angle = this.angles.get(top)!;
-      this.angles.set(top, angle + direction * 180);
-      if (this.layers.length === 1) return this.release(top);
+      if (this.turnsNext(top)) return this.sheets.get(top)!.drop(direction);
 
-      // It leaves to one side and comes back under the others, already turned over
+      // It leaves to one side and comes back under the others, with the front up again
       this.layers.push(this.layers.shift()!);
       this.leaving.add(top);
       top.classList.remove("dragging");
       top.classList.add("leaving");
       top.style.zIndex = String(this.layers.length + 1);
       top.style.setProperty("--x", `${direction * 90}%`);
-      this.setAngle(top, angle + direction * 90);
+      if (top.dataset.turns === "true") this.sheets.get(top)!.drop(direction);
       this.arrange();
       setTimeout(() => {
         this.leaving.delete(top);
-        this.release(top);
+        top.classList.remove("leaving");
+        top.style.removeProperty("--x");
         this.arrange();
       }, LEAVE_MS);
     }
@@ -202,21 +200,18 @@ const detail = isSingle
     z-index: 1;
     aspect-ratio: 340 / 160;
     container-type: size;
-    perspective: 1100px;
     pointer-events: none;
   }
   .layer {
     --x: 0%;
     --y: 0%;
     --lean: 0deg;
-    --angle: 0deg;
     --fold: 0px;
     position: absolute;
     inset: 0;
     display: grid;
     place-items: center;
-    transform: translate(var(--x), var(--y)) rotate(var(--lean)) rotateY(var(--angle));
-    transform-style: preserve-3d;
+    transform: translate(var(--x), var(--y)) rotate(var(--lean));
     transition:
       transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1),
       opacity 0.3s,
@@ -253,10 +248,8 @@ const detail = isSingle
   .movable .layer[data-place="0"] {
     --fold: 28px;
   }
-  /* The corner can be clicked, with some room around it for fingers. Only on the side that
-     can be seen, because browsers also find the hidden one */
-  .movable .layer[data-place="0"]:not(.turned) :global(.face:not(.back) [data-corner])::after,
-  .movable .layer[data-place="0"].turned :global(.back [data-corner])::after {
+  /* The corner can be clicked, with some room around it for fingers */
+  .movable .layer[data-place="0"] :global([data-corner])::after {
     content: "";
     position: absolute;
     inset: -14px -8px -8px -14px;
@@ -308,31 +301,6 @@ const detail = isSingle
     }
     .movable:hover .layer[data-place="0"] {
       --fold: 46px;
-    }
-  }
-  /* On touch screens the first ones move once, hinting at the swipe */
-  @media (hover: none) {
-    .nudge .layer[data-place="0"] {
-      animation: nudge 1.5s 0.7s ease-in-out;
-    }
-    .nudge:not(.single) .layer[data-place="0"] {
-      animation-name: nudge-pile;
-    }
-  }
-  @keyframes nudge {
-    30% {
-      --fold: 44px;
-      transform: translate(0, 0) rotate(var(--lean)) rotateY(-32deg);
-    }
-    65% {
-      --fold: 34px;
-      transform: translate(0, 0) rotate(var(--lean)) rotateY(12deg);
-    }
-  }
-  @keyframes nudge-pile {
-    35% {
-      --fold: 44px;
-      transform: translate(-22%, var(--y)) rotate(-5deg) rotateY(-24deg);
     }
   }
   @media (min-width: 900px) {

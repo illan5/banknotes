@@ -1,4 +1,5 @@
 import { env } from "cloudflare:workers";
+import { getPortrait } from "./portrait";
 import { locale } from "../i18n";
 
 export interface Friend {
@@ -93,6 +94,12 @@ const toBanknote = (row: Row): Banknote => ({
   createdAt: row.created_at,
   euros: row.units_per_eur ? roundCents(row.denomination / row.units_per_eur) : null,
 });
+
+// The one that started the collection
+export function findFirstBanknote(groups: CurrencyGroup[]): Banknote | undefined {
+  const dated = groups.flatMap((group) => group.banknotes).filter((note) => note.createdAt);
+  return dated.length > 0 ? dated.reduce((a, b) => (b.createdAt! < a.createdAt! ? b : a)) : undefined;
+}
 
 function groupByCurrency(rows: Row[]): CurrencyGroup[] {
   const groups = new Map<string, CurrencyGroup>();
@@ -205,22 +212,24 @@ export async function getCurrencies() {
 
 // Friends with at least one published banknote, the most generous first
 export async function getFriends() {
-  const [{ groups, rateDate }, photos] = await Promise.all([
+  const [{ groups, rateDate }, photos, portrait] = await Promise.all([
     getCollection(),
-    env.DB.prepare("SELECT id, photo_key, shows_original FROM friends WHERE photo_key IS NOT NULL").all<{
-      id: number;
-      photo_key: string;
-      shows_original: number;
-    }>(),
+    env.DB.prepare(
+      "SELECT id, photo_key, shows_original, is_owner FROM friends WHERE photo_key IS NOT NULL OR is_owner = 1",
+    ).all<{ id: number; photo_key: string | null; shows_original: number; is_owner: number }>(),
+    getPortrait(),
   ]);
+  const findPhoto = (row?: (typeof photos.results)[number]) => {
+    if (row?.is_owner) return portrait ?? undefined;
+    return row?.photo_key ? { url: `/photos/${row.photo_key}`, isDrawing: row.shows_original === 0 } : undefined;
+  };
   const photoRows = new Map(photos.results.map((row) => [row.id, row]));
-  const friends = new Map<number, Friend & { photoKey?: string; isDrawing: boolean; banknotes: Banknote[] }>();
+  const friends = new Map<number, Friend & { photo?: { url: string; isDrawing: boolean }; banknotes: Banknote[] }>();
   for (const note of groups.flatMap((group) => group.banknotes)) {
     if (!note.friend) continue;
     const friend = friends.get(note.friend.id) ?? {
       ...note.friend,
-      photoKey: photoRows.get(note.friend.id)?.photo_key,
-      isDrawing: photoRows.get(note.friend.id)?.shows_original === 0,
+      photo: findPhoto(photoRows.get(note.friend.id)),
       banknotes: [],
     };
     friend.banknotes.push(note);

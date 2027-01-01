@@ -13,7 +13,7 @@ const { note } = Astro.props;
 {
   note.frontPhotoKey && note.backPhotoKey ? (
     <flip-banknote data-front={t("banknote.front")} data-back={t("banknote.back")}>
-      <button class="flip nudge" type="button" aria-label={t("banknote.flip")} aria-describedby="side">
+      <button class="flip" type="button" aria-label={t("banknote.flip")} aria-describedby="side">
         <BanknoteFaces {note} />
       </button>
       <p id="side" aria-live="polite">{t("banknote.front")}</p>
@@ -26,38 +26,28 @@ const { note } = Astro.props;
 }
 
 <script>
+  import { PaperSheet } from "../scripts/paper-sheet";
   import { onSwipe } from "../scripts/swipe";
 
   class FlipBanknote extends HTMLElement {
     connectedCallback() {
       const button = this.querySelector("button")!;
       const side = this.querySelector("p")!;
-      let angle = 0;
+      const sheet = new PaperSheet(button);
 
-      const show = (degrees: number) => button.style.setProperty("--angle", `${degrees}deg`);
-      const settle = (degrees: number) => {
-        angle = degrees;
-        button.classList.remove("dragging");
-        show(angle);
-        const label = (angle / 180) % 2 === 0 ? this.dataset.front! : this.dataset.back!;
+      const drop = (direction: number) => {
+        sheet.drop(direction);
+        const label = sheet.showsBack ? this.dataset.back! : this.dataset.front!;
         if (side.textContent !== label) side.textContent = label;
       };
-      const stopNudge = () => button.classList.remove("nudge");
-
-      button.addEventListener("animationend", stopNudge);
       onSwipe(button, {
         canStart: (event) => event.pointerType !== "mouse", // the mouse just clicks
-        move: (dx) => {
-          stopNudge();
-          button.classList.add("dragging");
-          show(angle + Math.max(-1, Math.min(1, dx / (button.offsetWidth * 0.8))) * 180);
-        },
-        end: (direction) => settle(angle + direction * 180),
+        move: (dx) => sheet.hold(Math.max(-1, Math.min(1, dx / (button.offsetWidth * 0.8))) * 180),
+        end: drop,
       });
-      button.addEventListener("click", () => {
-        stopNudge();
-        settle(angle + 180);
-      });
+      button.addEventListener("click", () => drop(-1));
+      // On touch screens it moves once, hinting at the swipe
+      if (matchMedia("(hover: none)").matches) sheet.hint(900);
     }
   }
   customElements.define("flip-banknote", FlipBanknote);
@@ -68,11 +58,10 @@ const { note } = Astro.props;
     display: grid;
     gap: 26px;
     justify-items: center;
-    perspective: 1300px;
   }
   .flip {
-    --angle: 0deg;
     --fold: clamp(34px, 5vw, 46px);
+    position: relative;
     display: grid;
     width: 100%;
     padding: 0;
@@ -82,18 +71,12 @@ const { note } = Astro.props;
     cursor: pointer;
     place-items: center;
     touch-action: pan-y;
-    transform: rotateY(var(--angle)) rotate(-2deg);
-    transform-style: preserve-3d;
-    transition:
-      transform 0.55s cubic-bezier(0.3, 0.7, 0.3, 1),
-      --fold 0.3s ease-out;
+    transform: rotate(-2deg);
+    transition: --fold 0.3s ease-out;
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
     -webkit-touch-callout: none;
-  }
-  .flip.dragging {
-    transition: none;
   }
   @media (hover: hover) {
     .flip:hover {
@@ -102,22 +85,6 @@ const { note } = Astro.props;
   }
   .flip:focus-visible {
     --fold: clamp(60px, 7vw, 84px);
-  }
-  /* On touch screens the banknote moves once, hinting at the swipe */
-  @media (hover: none) {
-    .nudge {
-      animation: nudge 1.5s 0.9s ease-in-out;
-    }
-  }
-  @keyframes nudge {
-    30% {
-      --fold: 64px;
-      transform: rotateY(-32deg) rotate(-2deg);
-    }
-    65% {
-      --fold: 50px;
-      transform: rotateY(12deg) rotate(-2deg);
-    }
   }
   p {
     color: var(--ink);

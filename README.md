@@ -164,7 +164,7 @@ src/
   pages/        Routes: public site, /invite and /admin
   components/   Astro components
   lib/          Server code: data, images, access, AI
-  scripts/      Browser code: photo cropping and editors
+  scripts/      Browser code: photo cropping, editors and the paper turn
   i18n/         Interface text
   middleware.ts Admin checks and security headers
   worker.ts     Entry point: requests and daily job

@@ -3,8 +3,8 @@ import { t } from "../i18n";
 import type { Banknote } from "../lib/collection";
 import { formatDenomination } from "../lib/format";
 
-// Both sides of a banknote with a folded corner. The parent turns them, so it needs
-// `transform-style: preserve-3d`, and sets the size of the corner with `--fold`.
+// Both sides of a banknote with a folded corner. The parent shows the back with the class
+// `turned`, turns it with `PaperSheet` and sets the size of the corner with `--fold`.
 interface Props {
   note: Banknote;
   loading?: "eager" | "lazy";
@@ -19,7 +19,7 @@ const faces = [
 
 {
   faces.map(({ key, alt, isBack }) => (
-    <span class:list={["face", { back: isBack }]}>
+    <span class:list={["face", { reverse: isBack }]}>
       <span class="paper">
         <img src={`/photos/${key}`} {alt} {loading} draggable="false" />
         <span class="corner" data-corner />
@@ -35,20 +35,33 @@ const faces = [
     initial-value: 0px;
   }
   .face {
-    --shadow-x: 5px;
     grid-area: 1 / 1;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
   }
-  .face.back {
-    --shadow-x: -5px;
-    transform: rotateY(180deg);
+  .face.reverse,
+  :global(.turned) > .face {
+    visibility: hidden;
+  }
+  :global(.turned) > .face.reverse {
+    visibility: visible;
+  }
+  /* The sheet takes their place, but the corner can still be clicked */
+  :global(.turning) > .face {
+    opacity: 0;
+  }
+  :global(canvas.sheet) {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: none;
+    transform: translate(-50%, -50%);
+    filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.45)) drop-shadow(5px 14px 11px rgb(40 20 5 / 0.42));
+    pointer-events: none;
   }
   .paper {
     display: block;
     position: relative;
     filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.45))
-      drop-shadow(var(--shadow-x) 14px 11px rgb(40 20 5 / 0.42));
+      drop-shadow(5px 14px 11px rgb(40 20 5 / 0.42));
   }
   img {
     display: block;

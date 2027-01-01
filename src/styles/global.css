@@ -4,6 +4,11 @@
   --red: #5f0a24;
   --light: #fff4dc;
 }
+/* Browsers apply the first `overflow` they find to the window, which phones then widen when a
+   banknote leaves the screen. With one here, the one of `body` really cuts it. */
+html {
+  overflow-x: clip;
+}
 * {
   box-sizing: border-box;
   min-width: 0;

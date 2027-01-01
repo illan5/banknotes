@@ -14,6 +14,7 @@ import {
   rejectPhoto,
   removePhoto,
 } from "../../lib/friend-photos";
+import { getPortrait } from "../../lib/portrait";
 import { createInvite, revokeInvite } from "../../lib/invites";
 
 let error: string | undefined;
@@ -91,7 +92,7 @@ if (Astro.request.method === "POST") {
   if (error) Astro.response.status = 422;
 }
 
-const friends = await getAllFriends();
+const [friends, portrait] = await Promise.all([getAllFriends(), getPortrait()]);
 ---
 
 <AdminLayout title={t("friends.title")}>
@@ -102,7 +103,7 @@ const friends = await getAllFriends();
     {friends.length === 0 && <p>{t("friends.empty")}</p>}
     <ul>
       {
-        friends.map(({ id, name, displayName, banknotes, photoKey, showsOriginal, hasDrawing, pendingPhotoKey, pendingDrawingKey, inviteExpiresAt }) => (
+        friends.map(({ id, name, displayName, banknotes, photoKey, showsOriginal, isOwner, hasDrawing, pendingPhotoKey, pendingDrawingKey, inviteExpiresAt }) => (
           <li id={`friend-${id}`}>
             <form method="post" class="rename">
               <input type="hidden" name="id" value={id} />
@@ -202,7 +203,15 @@ const friends = await getAllFriends();
                 <p>{t("adminFriends.linkHint")}</p>
               </div>
             )}
-            <form method="post" class="photo-actions">
+            {isOwner === 1 && portrait && (
+              <div class="photo-actions">
+                <div class="portrait small">
+                  <PassportPhoto src={portrait.url} alt={t("friends.photoAlt", { name })} isDrawing={portrait.isDrawing} />
+                </div>
+                <a href="/admin/about">{t("adminFriends.ownerPhoto")}</a>
+              </div>
+            )}
+            {isOwner === 0 && <form method="post" class="photo-actions">
               <input type="hidden" name="id" value={id} />
               {photoKey && (
                 <div class="portrait small">
@@ -238,7 +247,7 @@ const friends = await getAllFriends();
               {photoKey && (
                 <button class="link" name="action" value="remove-photo">{t("adminFriends.removePhoto")}</button>
               )}
-            </form>
+            </form>}
           </li>
         ))
       }

@@ -4,7 +4,30 @@ import PassportPhoto from "../../components/PassportPhoto.astro";
 import PortraitEditor from "../../components/PortraitEditor.astro";
 import { t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
+import { ABOUT_TEXTS, aboutFields, getAboutTexts, parseAboutTexts, saveAboutTexts, type AboutField } from "../../lib/about-texts";
 import { getPortrait, getPortraitChoices } from "../../lib/portrait";
+
+// A plain form. The middleware has already checked the origin.
+let typed: Awaited<ReturnType<typeof getAboutTexts>> | undefined;
+let invalid: AboutField[] = [];
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData().catch(() => new FormData());
+  ({ texts: typed, invalid } = parseAboutTexts(form));
+  if (invalid.length === 0) {
+    await saveAboutTexts(typed);
+    return Astro.redirect("/admin/about?saved=1", 303);
+  }
+  Astro.response.status = 422;
+}
+const texts = typed ?? (await getAboutTexts());
+const isSaved = Astro.url.searchParams.has("saved") && !typed;
+const labels = {
+  title: t("adminAbout.titleField"),
+  story: t("adminAbout.story"),
+  planTitle: t("adminAbout.planTitle"),
+  plan: t("adminAbout.plan"),
+  signature: t("adminAbout.signature"),
+};
 
 const [photo, choices] = await Promise.all([getPortrait(), getPortraitChoices()]);
 const hasDrawing = choices.some(({ kind }) => kind === "drawing");
@@ -12,13 +35,38 @@ const names = { drawing: t("adminFriends.drawing"), original: t("adminFriends.or
 const publish = { drawing: t("adminFriends.approve"), original: t("adminFriends.approveOriginal") };
 ---
 
-<AdminLayout title={t("portrait.title")}>
+<AdminLayout title={t("adminAbout.title")}>
   <div class="page">
-    <h1>{t("portrait.title")}</h1>
+    <h1>{t("adminAbout.title")}</h1>
+    <a href="/about">{t("adminAbout.view")}</a>
+    {isSaved && <p class="notice" role="status">{t("adminAbout.saved")}</p>}
+    {invalid.length > 0 && <p class="notice" role="alert">{t("adminAbout.invalid")}</p>}
+    <h2>{t("adminAbout.texts")}</h2>
+    <form method="post" action="/admin/about">
+      {
+        aboutFields.map((field) => {
+          const { max, isLong } = ABOUT_TEXTS[field];
+          const isInvalid = invalid.includes(field) ? "true" : undefined;
+          return (
+            <label>
+              {labels[field]}
+              {isLong ? (
+                <textarea name={field} rows="8" maxlength={max} aria-invalid={isInvalid} set:text={texts[field]} />
+              ) : (
+                <input name={field} value={texts[field]} maxlength={max} aria-invalid={isInvalid} required={field === "title"} autocomplete="off" />
+              )}
+            </label>
+          );
+        })
+      }
+      <p>{t("adminAbout.hint")}</p>
+      <button class="button">{t("adminAbout.save")}</button>
+    </form>
+    <h2>{t("portrait.title")}</h2>
     {
       choices.length > 0 && (
         <section data-failed={t("portrait.notDrawn")} data-error={t("editor.failed")}>
-          <h2>{t("portrait.choices")}</h2>
+          <h3>{t("portrait.choices")}</h3>
           <div class="choices">
             {choices.map(({ kind, version, isPublic }) => (
               <figure>
@@ -90,6 +138,44 @@ const publish = { drawing: t("adminFriends.approve"), original: t("adminFriends.
   h2 {
     margin: 18px 0 14px;
     font-size: 26px;
+  }
+  h3 {
+    margin: 18px 0 14px;
+    font-size: 20px;
+  }
+  .notice {
+    margin-top: 18px;
+    padding: 12px 18px;
+    background: var(--ink);
+    color: var(--light);
+    font-weight: 500;
+  }
+  form {
+    display: grid;
+    gap: 18px;
+    margin-bottom: 44px;
+  }
+  label {
+    font-weight: 500;
+  }
+  input,
+  textarea {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 6px;
+    padding: 10px 14px;
+    border: 1.5px solid #432b16;
+    border-radius: 0;
+    background: rgb(255 244 220 / 0.74);
+    color: var(--ink);
+    font: 16px/1.5 "Work Sans", system-ui, sans-serif;
+  }
+  textarea {
+    resize: vertical;
+  }
+  [aria-invalid="true"] {
+    border: 2.5px solid var(--red);
   }
   section {
     margin-bottom: 22px;

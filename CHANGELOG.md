@@ -6,6 +6,20 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.6.0 - 2027-01-01
+
+### The collection
+
+- Banknotes turn over like paper: they curve, catch the light and tremble a little when they land.
+- In a pile, each banknote shows its front and then its back before the next one comes.
+- The page about Lola shows the banknote that started the collection.
+- Lola appears among the friends with the portrait of her page.
+- The back of a banknote no longer sits slightly lower than its front.
+
+### Admin panel
+
+- The texts of the page about Lola can be edited, next to her photo.
+
 ## 1.5.2 - 2027-01-01
 
 - The pile with the very first banknote of the collection is the last one on the home page.
