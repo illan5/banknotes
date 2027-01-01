@@ -1,18 +1,30 @@
-import { findUnknownCodes, type PhotoPair } from "./admin";
-import { parseBanknote, type BanknoteInput } from "./banknote-input";
+import { findUnknownCodes, type BanknoteChanges, type PhotoPair } from "./admin";
+import { parseBanknote } from "./banknote-input";
+import { getAnyBanknote } from "./collection";
+import { formatCountry, formatDenomination } from "./format";
 import { MAX_PHOTO_BYTES, readImage } from "./images";
 
 const MAX_BODY_BYTES = 4 * MAX_PHOTO_BYTES + 64 * 1024;
 
-export interface BanknoteRequest {
-  input: BanknoteInput;
-  front: PhotoPair | null;
-  back: PhotoPair | null;
-  removeBack: boolean;
+export interface BanknoteRequest extends BanknoteChanges {
+  replaces: number | null; // the banknote that an admin agreed to replace
 }
 
 export const fail = (status: number, invalid: string[] = []) =>
   Response.json({ invalid }, { status });
+
+// Asks what to do with a banknote that is already in the collection
+export async function askToReplace(id: number): Promise<Response> {
+  const note = await getAnyBanknote(String(id));
+  if (!note) return fail(409); // deleted a moment ago
+  const label = [formatDenomination(note.denomination, note.currencyCode), note.year, formatCountry(note.countryCode)];
+  const duplicate = {
+    id,
+    label: label.filter(Boolean).join(" · "),
+    photo: note.frontPhotoKey && `/photos/${note.frontPhotoKey}`,
+  };
+  return Response.json({ duplicate }, { status: 409 });
+}
 
 // null: not sent. "invalid": sent, but not a valid pair of images.
 async function readPair(form: FormData, side: string): Promise<PhotoPair | null | "invalid"> {
@@ -46,5 +58,14 @@ export async function readBanknoteRequest(request: Request): Promise<BanknoteReq
   if (front === "invalid") return fail(422, ["front"]);
   const back = await readPair(form, "back");
   if (back === "invalid") return fail(422, ["back"]);
-  return { input: parsed.input, front, back, removeBack: form.get("remove_back") === "1" };
+  const replaces = form.get("replaces");
+  return {
+    input: parsed.input,
+    front,
+    back,
+    removeBack: form.get("remove_back") === "1",
+    frontFromBack: form.get("front_from") === "back",
+    backFromFront: form.get("back_from") === "front",
+    replaces: typeof replaces === "string" && /^\d{1,9}$/.test(replaces) ? Number(replaces) : null,
+  };
 }

@@ -5,6 +5,11 @@ import { cropPhoto, encodePhoto, loadPhoto, rotatePhoto, type Point } from "./ph
 type Source = "camera" | "gallery";
 type Side = "front" | "back";
 type Step = "pick" | "crop" | "details";
+interface Duplicate {
+  id: number;
+  label: string;
+  photo: string | null;
+}
 interface Shot {
   cropped: Blob;
   original: Blob;
@@ -26,9 +31,11 @@ class BanknoteEditor extends HTMLElement {
   private side: Side = "front";
   private source: Source = "camera";
   private photo?: HTMLCanvasElement;
+  private original?: Blob; // the open photo already encoded, so cropping again loses no quality
+  // Which saved photo each side shows, when it is not a new one
+  private saved: Partial<Record<Side, Side>> = { front: "front", back: "back" };
   private corners: Point[] = [];
   private encoding: Promise<void> = Promise.resolve();
-  private removesBack = false;
   private hasChanges = false;
   private hasSuggested = false;
   private edited = new Set<string>(); // fields typed by hand since the last suggestion
@@ -51,7 +58,13 @@ class BanknoteEditor extends HTMLElement {
     on("[data-suggest]", () => void this.suggest());
     on("[data-skip]", () => this.show("details"));
     on("[data-retake]", () => this.pick(this.side));
-    on("[data-rotate]", () => this.setPhoto(rotatePhoto(this.photo!)));
+    on("[data-rotate]", () => {
+      this.original = undefined;
+      this.setPhoto(rotatePhoto(this.photo!));
+    });
+    on("[data-swap]", () => this.swapSides());
+    on('[data-recrop="front"]', () => void this.recrop("front"));
+    on('[data-recrop="back"]', () => void this.recrop("back"));
     on("[data-crop]", () => void this.crop());
     on('[data-redo="front"]', () => this.pick("front"));
     on('[data-redo="back"]', () => this.pick("back"));
@@ -59,6 +72,7 @@ class BanknoteEditor extends HTMLElement {
     this.setUpCorners();
     this.setUpForm();
     this.setUpDelete();
+    this.setUpDuplicate();
     addEventListener("beforeunload", (event) => {
       if (this.hasChanges) event.preventDefault();
     });
@@ -95,7 +109,7 @@ class BanknoteEditor extends HTMLElement {
 
   private removeBack() {
     delete this.shots.back;
-    this.removesBack = true;
+    delete this.saved.back;
     this.hasChanges = true;
     this.showShot("back");
   }
@@ -108,7 +122,46 @@ class BanknoteEditor extends HTMLElement {
     else image.removeAttribute("src");
     image.hidden = !cropped;
     this.find(`[data-redo="${side}"]`).textContent = this.messages[cropped ? "change" : "add"];
+    this.find(`[data-recrop="${side}"]`).hidden = !cropped;
     if (side === "back") this.find("[data-remove-back]").hidden = !cropped;
+    this.find("[data-swap]").hidden = !this.hasPhoto("front") || !this.hasPhoto("back");
+  }
+
+  private swapSides() {
+    const [front, back] = ["front", "back"].map((side) =>
+      this.find<HTMLImageElement>(`[data-shot="${side}"] img`),
+    );
+    [front.src, back.src] = [back.src, front.src];
+    this.shots = { front: this.shots.back, back: this.shots.front };
+    this.saved = { front: this.saved.back, back: this.saved.front };
+    this.hasChanges = true;
+  }
+
+  // Opens the full photo behind a crop
+  private async recrop(side: Side) {
+    const button = this.find<HTMLButtonElement>(`[data-recrop="${side}"]`);
+    button.disabled = true;
+    this.notify();
+    try {
+      let original = this.shots[side]?.original;
+      if (!original) {
+        let response = await adminRequest(`${this.dataset.url}/original/${this.saved[side]}`, "GET");
+        if (!response) return this.notify(this.messages.signedOut);
+        // Without the full photo, there is still the crop to trim
+        if (response.status === 404) {
+          response = await fetch(this.find<HTMLImageElement>(`[data-shot="${side}"] img`).src);
+        }
+        if (!response.ok) throw new Error("The photo is not available");
+        original = await response.blob();
+      }
+      this.side = side;
+      await this.openPhoto(original);
+      this.original = original;
+    } catch {
+      this.notify(this.messages.loadFailed);
+    } finally {
+      button.disabled = false;
+    }
   }
 
   private pick(side: Side) {
@@ -123,7 +176,8 @@ class BanknoteEditor extends HTMLElement {
     this.show("pick");
   }
 
-  private async openPhoto(file: File) {
+  private async openPhoto(file: Blob) {
+    this.original = undefined;
     try {
       this.setPhoto(await loadPhoto(file));
     } catch {
@@ -245,7 +299,7 @@ class BanknoteEditor extends HTMLElement {
         this.pick("back");
         this.openSource(this.source);
       }
-      this.encoding = this.keepShot(side, cropped, photo!);
+      this.encoding = this.keepShot(side, cropped, photo!, this.original);
       await this.encoding;
       if (goesToBack) return;
       this.show("details");
@@ -261,14 +315,20 @@ class BanknoteEditor extends HTMLElement {
     }
   }
 
-  private async keepShot(side: Side, cropped: HTMLCanvasElement, photo: HTMLCanvasElement) {
+  private async keepShot(
+    side: Side,
+    cropped: HTMLCanvasElement,
+    photo: HTMLCanvasElement,
+    original?: Blob,
+  ) {
     await this.encoding.catch(() => {}); // the front may still be on its way
     const shot: Shot = {
       cropped: await encodePhoto(cropped, 0.88),
-      original: await encodePhoto(photo, 0.82),
+      original: original ?? (await encodePhoto(photo, 0.82)),
     };
     this.hasChanges = true;
     this.shots[side] = shot;
+    delete this.saved[side];
     this.showShot(side, shot.cropped);
   }
 
@@ -359,21 +419,29 @@ class BanknoteEditor extends HTMLElement {
     );
   }
 
-  private async save(form: HTMLFormElement, status: string) {
+  private async save(form: HTMLFormElement, status: string, replaces?: string) {
     this.notify();
     await this.encoding.catch(() => {});
     const data = new FormData(form);
     data.set("status", status);
+    if (replaces) data.set("replaces", replaces);
     for (const [side, shot] of Object.entries(this.shots)) {
+      if (!shot) continue;
       data.set(side, shot.cropped, side);
       data.set(`${side}_original`, shot.original, `${side}_original`);
     }
-    if (this.removesBack && !this.shots.back) data.set("remove_back", "1");
+    if (this.saved.front === "back") data.set("front_from", "back");
+    if (this.saved.back === "front") data.set("back_from", "front");
+    if (!this.hasPhoto("back")) data.set("remove_back", "1");
     this.setSaving(true);
     try {
       const response = await this.send(this.dataset.method!, data);
       if (!response) return;
-      const result = (await response.json()) as { id?: number; invalid?: string[] };
+      const result = (await response.json()) as {
+        id?: number;
+        invalid?: string[];
+        duplicate?: Duplicate;
+      };
       for (const field of form.querySelectorAll("[name]")) {
         const isInvalid = result.invalid?.includes(field.getAttribute("name")!) ?? false;
         field.setAttribute("aria-invalid", String(isInvalid));
@@ -381,6 +449,7 @@ class BanknoteEditor extends HTMLElement {
       if (result.invalid?.some((field) => field === "front" || field === "back")) {
         return this.notify(this.messages.badPhoto);
       }
+      if (result.duplicate) return this.askAboutDuplicate(result.duplicate, status);
       if (!response.ok) {
         return this.notify(this.messages[response.status === 422 ? "invalid" : "failed"]);
       }
@@ -391,6 +460,32 @@ class BanknoteEditor extends HTMLElement {
     } finally {
       this.setSaving(false);
     }
+  }
+
+  private askAboutDuplicate({ id, label, photo }: Duplicate, status: string) {
+    const dialog = this.find<HTMLDialogElement>(".duplicate");
+    const link = this.find<HTMLAnchorElement>("[data-duplicate-link]");
+    link.textContent = label;
+    link.href = `/admin/banknotes/${id}`;
+    const image = dialog.querySelector("img")!;
+    image.hidden = !photo;
+    if (photo) image.src = photo;
+    dialog.dataset.id = String(id);
+    dialog.dataset.status = status;
+    dialog.returnValue = "";
+    dialog.showModal();
+  }
+
+  private setUpDuplicate() {
+    const dialog = this.find<HTMLDialogElement>(".duplicate");
+    dialog.addEventListener("close", () => {
+      if (dialog.returnValue === "replace") {
+        void this.save(this.find<HTMLFormElement>("form"), dialog.dataset.status!, dialog.dataset.id);
+      } else if (dialog.returnValue === "discard") {
+        this.hasChanges = false;
+        location.assign("/admin");
+      }
+    });
   }
 
   private setSaving(isSaving: boolean) {
@@ -407,7 +502,7 @@ class BanknoteEditor extends HTMLElement {
   }
 
   private setUpDelete() {
-    const dialog = this.querySelector("dialog");
+    const dialog = this.querySelector<HTMLDialogElement>(".delete-dialog");
     if (!dialog) return;
     this.find("[data-delete]").addEventListener("click", () => {
       dialog.returnValue = "";

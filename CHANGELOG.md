@@ -6,6 +6,13 @@ features, the third with fixes.
 
 ## Unreleased
 
+## 1.5.0 - 2027-01-01
+
+- The front and back photos of a banknote can be swapped in the admin panel.
+- A banknote can be cropped again at any time, from the full photo and without uploading it.
+- Saving a banknote with the same currency, value and year as another one asks whether to replace
+  it or discard the new one. The same value of another year is a different version.
+
 ## 1.4.0 - 2027-01-01
 
 Adding a banknote takes fewer steps:

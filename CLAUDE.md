@@ -37,7 +37,10 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
   front_photo_key, back_photo_key, status (draft | published), created_at.
   `serial_number` is text as printed, read by the AI or typed, NULL when not known.
   `year` is when that design was put into circulation in its country, never a year printed
-  on the note. `created_at` is when it was added to the collection: set once, never edited
+  on the note. `created_at` is when it was added to the collection: set once, never edited.
+  Currency, value and year identify a banknote: the same value of another year is another
+  version. Saving one that already exists asks to replace it or discard it. This is checked in
+  `/admin/api/banknotes`, not by the database, because the collection had a repeated one before
 - `banknote_translations`: banknote_id, locale, description
 - `exchange_rates`: currency_code, units_per_eur, rate_date, is_fixed
 - Active currencies come from the official ISO 4217 list, without metals, funds or

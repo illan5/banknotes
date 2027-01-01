@@ -44,6 +44,20 @@ export async function findUnknownCodes(
   return (["country", "currency"] as const).filter((name) => !row?.[name]);
 }
 
+type BanknoteKey = Pick<BanknoteInput, "currencyCode" | "denomination" | "year">;
+
+// A banknote is its currency, value and year: the same value of another year is another version.
+// Returns the ids of the ones that match, the newest first. Two unknown years match.
+export async function findSameBanknotes(note: BanknoteKey, exceptId = 0): Promise<number[]> {
+  const { results } = await env.DB.prepare(
+    `SELECT id FROM banknotes
+     WHERE currency_code = ? AND denomination = ? AND year IS ? AND id <> ? ORDER BY id DESC`,
+  )
+    .bind(note.currencyCode, note.denomination, note.year, exceptId)
+    .all<{ id: number }>();
+  return results.map(({ id }) => id);
+}
+
 export interface PhotoPair {
   cropped: ValidImage;
   original: ValidImage;
@@ -70,15 +84,24 @@ async function storePhoto({ cropped, original }: PhotoPair, stored: string[]): P
 const photoKeys = (row: { front_photo_key: string | null; back_photo_key: string | null }) =>
   [row.front_photo_key, row.back_photo_key].filter((key) => key !== null);
 
+const originalKeys = (publicKey: string) => {
+  const name = publicKey.replace(/^public/, "private").replace(/\.\w+$/, "");
+  return Object.keys(CONTENT_TYPES).map((extension) => `${name}.${extension}`);
+};
+
+// The full photo behind a crop. Null for the local samples, which have none.
+export async function getOriginalPhoto(publicKey: string): Promise<R2ObjectBody | null> {
+  if (!publicKey.startsWith("public/banknotes/")) return null;
+  const photos = await Promise.all(originalKeys(publicKey).map((key) => env.PHOTOS.get(key)));
+  return photos.find((photo) => photo !== null) ?? null;
+}
+
 // Deletes the crops and their originals. Only uploaded photos, never the local samples.
 // A failure here only leaves an unused file, so it does not spoil the operation.
 async function deletePhotos(publicKeys: string[]) {
   const keys = publicKeys
     .filter((key) => key.startsWith("public/banknotes/"))
-    .flatMap((key) => {
-      const original = key.replace(/^public/, "private").replace(/\.\w+$/, "");
-      return [key, ...Object.keys(CONTENT_TYPES).map((extension) => `${original}.${extension}`)];
-    });
+    .flatMap((key) => [key, ...originalKeys(key)]);
   if (keys.length === 0) return;
   await env.PHOTOS.delete(keys).catch(() => console.error("Could not delete unused photos"));
 }
@@ -147,6 +170,9 @@ export interface BanknoteChanges {
   front: PhotoPair | null;
   back: PhotoPair | null;
   removeBack: boolean;
+  // The side takes the photo that the other one had
+  frontFromBack?: boolean;
+  backFromFront?: boolean;
 }
 
 const selectPhotos = (id: number) =>
@@ -155,7 +181,7 @@ type PhotoRow = Parameters<typeof photoKeys>[0];
 
 export async function updateBanknote(
   id: number,
-  { input, front, back, removeBack }: BanknoteChanges,
+  { input, front, back, removeBack, frontFromBack, backFromFront }: BanknoteChanges,
 ): Promise<void> {
   const replaced = await withPhotos(front, back, async (frontKey, backKey) => {
     const statements = [
@@ -164,11 +190,22 @@ export async function updateBanknote(
       env.DB.prepare(
         `UPDATE banknotes
          SET currency_code = ?1, country_code = ?2, denomination = ?3, year = ?4,
-             friend_id = ${FRIEND_ID}, front_photo_key = coalesce(?6, front_photo_key),
-             back_photo_key = CASE WHEN ?8 THEN ?7 ELSE coalesce(?7, back_photo_key) END,
+             friend_id = ${FRIEND_ID},
+             front_photo_key = coalesce(?6, iif(?12, back_photo_key, front_photo_key)),
+             back_photo_key = iif(?8, ?7, coalesce(?7, iif(?13, front_photo_key, back_photo_key))),
              status = ?9, serial_number = ?11
          WHERE id = ?10`,
-      ).bind(...fields(input), frontKey, backKey, removeBack ? 1 : 0, input.status, id, input.serialNumber),
+      ).bind(
+        ...fields(input),
+        frontKey,
+        backKey,
+        removeBack ? 1 : 0,
+        input.status,
+        id,
+        input.serialNumber,
+        frontFromBack ? 1 : 0,
+        backFromFront ? 1 : 0,
+      ),
       env.DB.prepare("DELETE FROM banknote_translations WHERE banknote_id = ? AND locale = ?").bind(
         id,
         locale,

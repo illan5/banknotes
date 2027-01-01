@@ -105,5 +105,13 @@ Sin migraciones. Subir un billete con menos pasos.
 - [x] (Claude) Lupa al arrastrar una esquina, y esquinas y líneas en fucsia
 - [x] (Claude) Tras recortar el anverso se abre la cámara para el reverso
 - [x] (Claude) Con las dos fotos de un billete nuevo, "Rellenar con IA" empieza solo, una única vez
+- [x] Desplegar y comprobar
+- [x] (Tú) Subir un billete desde el móvil: que la cámara se abra sola para el reverso
+
+## Versión 1.5.0
+Sin migraciones.
+- [x] (Claude) Intercambiar anverso y reverso al editar o añadir un billete
+- [x] (Claude) Volver a recortar un billete guardado, desde su foto original (privada, solo en `/admin`)
+- [x] (Claude) Divisa, valor y año identifican un billete: si ya existe, pregunta si se reemplaza o se descarta
 - [ ] Desplegar y comprobar
-- [ ] (Tú) Subir un billete desde el móvil: que la cámara se abra sola para el reverso
+- [ ] (Tú) Decidir qué hacer con los dos billetes de 5 libras de 2016, que ya estaban repetidos

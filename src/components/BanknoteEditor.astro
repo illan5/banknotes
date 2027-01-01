@@ -43,6 +43,7 @@ const messages = {
   badCorners: t("editor.badCorners"),
   invalid: t("editor.invalid"),
   failed: t("editor.failed"),
+  loadFailed: t("editor.loadFailed"),
   signedOut: t("editor.signedOut"),
   add: t("editor.add"),
   change: t("editor.change"),
@@ -101,7 +102,10 @@ const messages = {
         <img src={frontUrl} alt={t("banknote.front")} hidden={Boolean(note) && !frontUrl} />
         <figcaption>
           {t("banknote.front")}
-          <button type="button" class="link" data-redo="front">{t("editor.change")}</button>
+          <span>
+            <button type="button" class="link" data-redo="front">{t("editor.change")}</button>
+            <button type="button" class="link" data-recrop="front" hidden={!frontUrl}>{t("editor.recrop")}</button>
+          </span>
         </figcaption>
       </figure>
       <figure data-shot="back">
@@ -112,6 +116,7 @@ const messages = {
             <button type="button" class="link" data-redo="back">
               {t(backUrl ? "editor.change" : "editor.add")}
             </button>
+            <button type="button" class="link" data-recrop="back" hidden={!backUrl}>{t("editor.recrop")}</button>
             <button type="button" class="link" data-remove-back hidden={!backUrl}>
               {t("editor.remove")}
             </button>
@@ -119,6 +124,7 @@ const messages = {
         </figcaption>
       </figure>
     </div>
+    <button type="button" class="button plain swap" data-swap hidden={!frontUrl || !backUrl}>{t("editor.swap")}</button>
     <div class="suggest">
       <button type="button" class="button plain" data-suggest>{t("editor.suggest")}</button>
       <div class="progress">
@@ -188,13 +194,24 @@ const messages = {
       </div>
       <p class="wide" role="status" data-saving hidden>{t("editor.saving")}</p>
     </form>
+    <dialog class="duplicate" aria-labelledby="duplicate-title">
+      <h2 id="duplicate-title">{t("editor.duplicateTitle")}</h2>
+      <img alt="" />
+      <p><a data-duplicate-link target="_blank"></a></p>
+      <p>{t(note ? "editor.duplicateEditText" : "editor.duplicateText")}</p>
+      <form method="dialog" class="actions">
+        <button class="button" value="replace">{t("editor.replace")}</button>
+        <button class="button plain" value="discard">{t(note ? "editor.discardChanges" : "editor.discard")}</button>
+        <button class="button plain">{t("editor.keepEditing")}</button>
+      </form>
+    </dialog>
     {
       note && (
         <>
           <button type="button" class="link delete" data-delete>
             {t("editor.delete")}
           </button>
-          <dialog aria-labelledby="delete-title">
+          <dialog class="delete-dialog" aria-labelledby="delete-title">
             <h2 id="delete-title">{t("editor.deleteTitle")}</h2>
             <p>
               {t("editor.deleteText", {
@@ -313,8 +330,21 @@ const messages = {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-    align-items: end;
+    align-items: start;
     margin: 20px 0 28px;
+  }
+  .swap {
+    width: 100%;
+    margin-bottom: 26px;
+  }
+  .duplicate p + p {
+    margin-top: 10px;
+  }
+  .duplicate img {
+    display: block;
+    width: 220px;
+    max-width: 100%;
+    margin-bottom: 14px;
   }
   .suggest {
     display: grid;
@@ -424,8 +454,10 @@ const messages = {
   form .actions {
     margin-top: 4px;
   }
-  .link + .link {
-    margin-left: 16px;
+  figcaption span {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 16px;
   }
   .delete {
     min-height: 48px;
