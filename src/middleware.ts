@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { defineMiddleware } from "astro:middleware";
 import { DEFAULT_LOCALE, getI18n } from "./i18n";
 import { isAdminPath, isTrustedOrigin, verifyAccessToken } from "./lib/access";
-import { findLocale } from "./lib/sites";
+import { findLocale, siteUrl } from "./lib/sites";
 
 // For every page. A page that sets one of them itself keeps its own value.
 const SITE_HEADERS = {
@@ -38,8 +38,14 @@ export const onRequest = defineMiddleware(async (context, next) => {
     return response;
   }
 
-  // The panel is only on the main domain, the one that Access protects
-  if (locale !== DEFAULT_LOCALE) return new Response(null, { status: 404, headers: ADMIN_HEADERS });
+  // The panel is only on the main domain, the one that Access protects. Other domains lead there.
+  if (locale !== DEFAULT_LOCALE) {
+    if (!["GET", "HEAD"].includes(context.request.method)) {
+      return new Response(null, { status: 404, headers: ADMIN_HEADERS });
+    }
+    const Location = siteUrl(DEFAULT_LOCALE, `${context.url.pathname}${context.url.search}`);
+    return new Response(null, { status: 302, headers: { ...ADMIN_HEADERS, Location } });
+  }
 
   // There is no Access in front of the dev server; builds never include this branch
   const email = import.meta.env.DEV

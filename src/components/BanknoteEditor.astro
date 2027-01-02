@@ -186,7 +186,12 @@ const messages = {
       </datalist>
       <label class="wide">
         {t("editor.description")}
-        <textarea name="description" rows="4" maxlength={MAX_DESCRIPTION} set:text={note?.description ?? ""} />
+        <textarea name="description" rows="4" maxlength={MAX_DESCRIPTION} set:text={note?.descriptions.es ?? ""} />
+      </label>
+      <label class="wide">
+        {t("editor.descriptionEn")}
+        <textarea name="description_en" lang="en" rows="4" maxlength={MAX_DESCRIPTION} set:text={note?.descriptions.en ?? ""} />
+        <small data-check-english role="status" hidden>{t("editor.checkEnglish")}</small>
       </label>
       <div class="actions wide">
         <button class="button" name="status" value="published">{t(isPublished ? "editor.save" : "editor.publish")}</button>

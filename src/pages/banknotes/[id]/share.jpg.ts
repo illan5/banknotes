@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
-import share from "../../../assets/share.jpg?url";
 import { getBanknote } from "../../../lib/collection";
 import { drawShareImage } from "../../../lib/share-image";
+import { SITES } from "../../../lib/sites";
 
 // Only published banknotes. Each photo is drawn once and then comes from the cache.
 export const GET: APIRoute = async ({ params, url, locals }) => {
@@ -23,7 +23,7 @@ export const GET: APIRoute = async ({ params, url, locals }) => {
     console.error(`Share image failed: ${String(error).slice(0, 120)}`);
     return new Response(null, {
       status: 302,
-      headers: { Location: new URL(share, url.origin).href, "Cache-Control": "no-store" },
+      headers: { Location: new URL(SITES[locals.i18n.locale].shareImage, url.origin).href, "Cache-Control": "no-store" },
     });
   }
 };

@@ -2,11 +2,17 @@
 import lola from "../../assets/lola.svg?url";
 import PassportPhoto from "../../components/PassportPhoto.astro";
 import PortraitEditor from "../../components/PortraitEditor.astro";
+import { DEFAULT_LOCALE, LOCALES, type Locale } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { ABOUT_TEXTS, aboutFields, getAboutTexts, parseAboutTexts, saveAboutTexts, type AboutField } from "../../lib/about-texts";
+import { siteUrl } from "../../lib/sites";
 import { getPortrait, getPortraitChoices } from "../../lib/portrait";
 
-const { locale, t } = Astro.locals.i18n;
+const { t } = Astro.locals.i18n;
+
+// The page of each language has its own texts
+const locale: Locale = LOCALES.find((code) => code === Astro.url.searchParams.get("lang")) ?? DEFAULT_LOCALE;
+const formUrl = (code: Locale) => (code === DEFAULT_LOCALE ? "/admin/about" : `/admin/about?lang=${code}`);
 
 // A plain form. The middleware has already checked the origin.
 let typed: Awaited<ReturnType<typeof getAboutTexts>> | undefined;
@@ -16,7 +22,7 @@ if (Astro.request.method === "POST") {
   ({ texts: typed, invalid } = parseAboutTexts(form));
   if (invalid.length === 0) {
     await saveAboutTexts(locale, typed);
-    return Astro.redirect("/admin/about?saved=1", 303);
+    return Astro.redirect(`/admin/about?lang=${locale}&saved=1`, 303);
   }
   Astro.response.status = 422;
 }
@@ -39,11 +45,17 @@ const publish = { drawing: t("adminFriends.approve"), original: t("adminFriends.
 <AdminLayout title={t("adminAbout.title")}>
   <div class="page">
     <h1>{t("adminAbout.title")}</h1>
-    <a href="/about">{t("adminAbout.view")}</a>
+    <a href={siteUrl(locale, "/about")}>{t("adminAbout.view")}</a>
     {isSaved && <p class="notice" role="status">{t("adminAbout.saved")}</p>}
     {invalid.length > 0 && <p class="notice" role="alert">{t("adminAbout.invalid")}</p>}
     <h2>{t("adminAbout.texts")}</h2>
-    <form method="post" action="/admin/about">
+    <nav class="languages" aria-label={t("adminAbout.language")}>
+      {LOCALES.map((code) => (
+        <a href={formUrl(code)} aria-current={code === locale ? "page" : undefined}>{t(`adminAbout.${code}`)}</a>
+      ))}
+    </nav>
+    {locale !== DEFAULT_LOCALE && <p>{t("adminAbout.hintEn")}</p>}
+    <form method="post" action={formUrl(locale)} lang={locale}>
       {
         aboutFields.map((field) => {
           const { max, isLong } = ABOUT_TEXTS[field];
@@ -150,6 +162,19 @@ const publish = { drawing: t("adminFriends.approve"), original: t("adminFriends.
     background: var(--ink);
     color: var(--light);
     font-weight: 500;
+  }
+  .languages {
+    display: flex;
+    gap: 24px;
+    font-weight: 500;
+  }
+  .languages a {
+    padding: 11px 0;
+    text-decoration: none;
+  }
+  .languages a[aria-current] {
+    text-decoration: underline 2px;
+    text-underline-offset: 6px;
   }
   form {
     display: grid;

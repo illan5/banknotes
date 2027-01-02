@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { DEFAULT_LOCALE } from "../i18n";
+import { DEFAULT_LOCALE, LOCALES } from "../i18n";
 import type { BanknoteInput } from "./banknote-input";
 import type { ValidImage } from "./images";
 
@@ -138,6 +138,14 @@ const fields = (input: BanknoteInput) => [
   input.friendName,
 ];
 
+// One per language. `idSql` is never user input.
+const addDescriptions = (input: BanknoteInput, idSql: string) =>
+  LOCALES.filter((locale) => input.descriptions[locale]).map((locale) =>
+    env.DB.prepare(
+      `INSERT INTO banknote_translations (banknote_id, locale, description) VALUES (${idSql}, ?, ?)`,
+    ).bind(locale, input.descriptions[locale]),
+  );
+
 export function createBanknote(
   input: BanknoteInput,
   front: PhotoPair,
@@ -152,14 +160,8 @@ export function createBanknote(
          VALUES (?1, ?2, ?3, ?4, ${FRIEND_ID}, ?6, ?7, ?8, ?9, ?10)`,
       ).bind(...fields(input), frontKey, backKey, input.status, new Date().toISOString(), input.serialNumber),
     ];
-    if (input.description) {
-      statements.push(
-        env.DB.prepare(
-          `INSERT INTO banknote_translations (banknote_id, locale, description)
-           VALUES (last_insert_rowid(), ?, ?)`,
-        ).bind(DEFAULT_LOCALE, input.description),
-      );
-    }
+    // Not last_insert_rowid(): the first description would change it for the second
+    statements.push(...addDescriptions(input, "(SELECT max(id) FROM banknotes)"));
     const results = await env.DB.batch(statements); // one transaction
     return results[1].meta.last_row_id;
   });
@@ -206,18 +208,9 @@ export async function updateBanknote(
         frontFromBack ? 1 : 0,
         backFromFront ? 1 : 0,
       ),
-      env.DB.prepare("DELETE FROM banknote_translations WHERE banknote_id = ? AND locale = ?").bind(
-        id,
-        DEFAULT_LOCALE,
-      ),
+      env.DB.prepare("DELETE FROM banknote_translations WHERE banknote_id = ?").bind(id),
+      ...addDescriptions(input, String(id)),
     ];
-    if (input.description) {
-      statements.push(
-        env.DB.prepare(
-          "INSERT INTO banknote_translations (banknote_id, locale, description) VALUES (?, ?, ?)",
-        ).bind(id, DEFAULT_LOCALE, input.description),
-      );
-    }
     statements.push(selectPhotos(id));
     const results = await env.DB.batch(statements); // one transaction
     const [before, after] = [results[0], results[results.length - 1]].map((result) =>

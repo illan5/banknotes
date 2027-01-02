@@ -1,5 +1,6 @@
 ---
 import FlipBanknote from "../../components/FlipBanknote.astro";
+import { DEFAULT_LOCALE } from "../../i18n";
 import Layout from "../../layouts/Layout.astro";
 import { getBanknote } from "../../lib/collection";
 import { formatSerial } from "../../lib/format";
@@ -16,6 +17,9 @@ const currency = `${group.name} (${group.code})`;
 const shareImage = note.frontPhotoKey
   ? `/banknotes/${note.id}/share.jpg?v=${note.frontPhotoKey.split("/").at(-1)!.slice(0, 8)}`
   : undefined;
+// Without a translation, the Spanish text is better than nothing
+const description = note.descriptions[locale] ?? note.descriptions[DEFAULT_LOCALE];
+const descriptionLocale = note.descriptions[locale] ? locale : DEFAULT_LOCALE;
 const others = group.banknotes.length - 1;
 
 const facts = [
@@ -55,7 +59,7 @@ const facts = [
           ))
         }
       </dl>
-      {note.description && <p>{note.description}</p>}
+      {description && <p lang={descriptionLocale}>{description}</p>}
       {
         others > 0 && (
           <p class="more">

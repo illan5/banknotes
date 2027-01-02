@@ -1,3 +1,5 @@
+import type { Locale } from "../i18n";
+
 // Validation of the banknote form. Everything that arrives is untrusted.
 
 export interface BanknoteInput {
@@ -7,11 +9,11 @@ export interface BanknoteInput {
   year: number | null;
   serialNumber: string | null;
   friendName: string | null;
-  description: string | null;
+  descriptions: Record<Locale, string | null>;
   status: "draft" | "published";
 }
 
-export type FieldName = "country" | "currency" | "denomination" | "year" | "serial" | "friend" | "description" | "status";
+export type FieldName = "country" | "currency" | "denomination" | "year" | "serial" | "friend" | "description" | "description_en" | "status";
 
 export const MAX_FRIEND_NAME = 60;
 export const MAX_SERIAL = 30;
@@ -59,6 +61,8 @@ export function parseBanknote(
   check("friend", friendName !== null || !text("friend"));
   const description = text("description");
   check("description", description.length <= MAX_DESCRIPTION);
+  const descriptionEn = text("description_en");
+  check("description_en", descriptionEn.length <= MAX_DESCRIPTION);
   const status = text("status");
   check("status", status === "draft" || status === "published");
 
@@ -71,7 +75,7 @@ export function parseBanknote(
       year,
       serialNumber: serialNumber || null,
       friendName,
-      description: description || null,
+      descriptions: { es: description || null, en: descriptionEn || null },
       status: status as BanknoteInput["status"],
     },
   };

@@ -344,6 +344,9 @@ class BanknoteEditor extends HTMLElement {
       const { name } = event.target as HTMLInputElement;
       this.edited.add(name);
       if (name === "country") this.edited.add("currency"); // it follows the country
+      const english = this.find<HTMLTextAreaElement>('[name="description_en"]');
+      if (name === "description") this.find("[data-check-english]").hidden = !english.value.trim();
+      if (name === "description_en") this.find("[data-check-english]").hidden = true;
     });
     // Enter in a field must not publish by accident
     form.addEventListener("keydown", (event) => {
@@ -386,7 +389,7 @@ class BanknoteEditor extends HTMLElement {
       };
       this.showSources(sources);
       let filled = 0;
-      for (const name of ["country", "currency", "denomination", "year", "serial", "description"]) {
+      for (const name of ["country", "currency", "denomination", "year", "serial", "description", "description_en"]) {
         const value = suggestion[name];
         if (typeof value !== "string" || this.edited.has(name)) continue;
         this.find<HTMLInputElement>(`form [name="${name}"]`).value = value;

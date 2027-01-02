@@ -13,6 +13,9 @@ type Params = Record<string, string | number>;
 // A text without a translation shows in the default language
 const TEXTS: Record<Locale, Partial<Record<Key, string>>> = { es, en };
 
+// British dates, to go with the spelling of the texts
+const FORMATS: Record<Locale, string> = { es: "es", en: "en-GB" };
+
 function createI18n(locale: Locale) {
   const plurals = new Intl.PluralRules(locale);
   const t = (key: Key, params: Params = {}): string =>
@@ -21,7 +24,7 @@ function createI18n(locale: Locale) {
     );
   const plural = (base: PluralBase<Key>, count: number): string =>
     t(`${base}.${plurals.select(count) === "one" ? "one" : "other"}`, { count });
-  return { locale, t, plural, ...createFormatters(locale) };
+  return { locale, t, plural, ...createFormatters(FORMATS[locale]) };
 }
 export type I18n = ReturnType<typeof createI18n>;
 

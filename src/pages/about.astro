@@ -5,8 +5,9 @@ import FlipBanknote from "../components/FlipBanknote.astro";
 import PassportPhoto from "../components/PassportPhoto.astro";
 import Layout from "../layouts/Layout.astro";
 import { getAboutTexts, splitParagraphs } from "../lib/about-texts";
-import { findFirstBanknote, getCollection } from "../lib/collection";
+import { findFirstBanknote, getCollection, getFriendPhoto } from "../lib/collection";
 import { getPortrait } from "../lib/portrait";
+import { SITES } from "../lib/sites";
 
 const { locale, t, formatDenomination } = Astro.locals.i18n;
 const [{ groups, activeCurrencies }, photo, texts] = await Promise.all([
@@ -15,14 +16,28 @@ const [{ groups, activeCurrencies }, photo, texts] = await Promise.all([
   getAboutTexts(locale),
 ]);
 const first = findFirstBanknote(groups);
+// Who brought the first banknote. Without a photo, Lola appears alone.
+const isCollection = SITES[locale].about === "collection";
+const giver = isCollection ? first?.friend : undefined;
+const giverPhoto = giver && (await getFriendPhoto(giver.id));
 const collected = groups.filter((group) => group.isActive).length;
 ---
 
 <Layout title={t("nav.about")} section="about" rateDate={null}>
   <article>
-    <h1>{texts.title}</h1>
+    <h1>{isCollection ? t("nav.about") : texts.title}</h1>
+    {isCollection && <h2 class="story">{texts.title}</h2>}
     {/* A shortcut to the panel from a phone. Cloudflare Access protects it as always */}
-    <a class="portrait" href="/admin" rel="nofollow" aria-label={t("about.adminLink")}>
+    <a class:list={["portrait", { both: giverPhoto }]} href="/admin" rel="nofollow" aria-label={t("about.adminLink")}>
+      {
+        giver && giverPhoto && (
+          <PassportPhoto
+            src={giverPhoto.url}
+            alt={t("friends.photoAlt", { name: giver.name })}
+            isDrawing={giverPhoto.isDrawing}
+          />
+        )
+      }
       <PassportPhoto
         src={photo?.url ?? lola}
         alt={t(photo ? "portrait.alt" : "about.photoAlt")}
@@ -71,9 +86,26 @@ const collected = groups.filter((group) => group.isActive).length;
     filter: drop-shadow(0 1px 1px rgb(40 20 5 / 0.5)) drop-shadow(4px 9px 9px rgb(40 20 5 / 0.42));
     transform: rotate(4deg);
   }
+  /* Two photos that overlap a little, like dropped on the table */
+  .both {
+    display: flex;
+    width: clamp(190px, 48vw, 350px);
+    transform: none;
+  }
+  .both > :global(*) {
+    flex: 1;
+    transform: rotate(-4deg);
+  }
+  .both > :global(* + *) {
+    margin: 18px 0 0 -14px;
+    transform: rotate(4deg);
+  }
   h2 {
     margin-top: 38px;
     font-size: 34px;
+  }
+  .story {
+    margin-top: 0;
   }
   article a {
     font-weight: 600;

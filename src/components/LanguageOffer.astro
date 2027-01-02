@@ -1,0 +1,71 @@
+---
+import { getI18n, type Locale } from "../i18n";
+
+// Offers the site in the language of the browser, when it is the other one. Nobody is redirected:
+// a shared link opens in the language of its domain.
+interface Props {
+  other: Locale;
+  url: string;
+}
+const { other, url } = Astro.props;
+const { t } = getI18n(other);
+---
+
+<language-offer hidden lang={other}>
+  <a href={url} hreflang={other} data-other-site>{t("site.offer")}</a>
+  <button type="button" aria-label={t("site.closeOffer")}>×</button>
+</language-offer>
+
+<script>
+  const KEY = "language-offer-closed";
+
+  class LanguageOffer extends HTMLElement {
+    connectedCallback() {
+      const url = this.querySelector("a")!.href;
+      try {
+        // Someone who comes from the other site has already chosen
+        if (document.referrer && new URL(document.referrer).origin === new URL(url).origin) this.close();
+        if (localStorage.getItem(KEY)) return;
+      } catch {
+        return; // storage is blocked: it could never be closed
+      }
+      if (navigator.language.split("-")[0] !== this.lang) return;
+      this.hidden = false;
+      this.querySelector("button")!.addEventListener("click", () => this.close());
+    }
+
+    private close() {
+      localStorage.setItem(KEY, "1");
+      this.hidden = true;
+    }
+  }
+  customElements.define("language-offer", LanguageOffer);
+</script>
+
+<style>
+  language-offer {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  language-offer[hidden] {
+    display: none;
+  }
+  a {
+    padding: 10px 0;
+  }
+  button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 24px;
+    cursor: pointer;
+  }
+</style>

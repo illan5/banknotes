@@ -17,7 +17,7 @@ export interface Banknote {
   friend: Friend | null;
   frontPhotoKey: string | null;
   backPhotoKey: string | null;
-  description: string | null;
+  descriptions: Record<Locale, string | null>;
   isDraft: boolean;
   createdAt: string | null; // when it was added to the collection
   euros: number | null;
@@ -42,7 +42,8 @@ interface Row {
   friend_name: string | null;
   front_photo_key: string | null;
   back_photo_key: string | null;
-  description: string | null;
+  description_es: string | null;
+  description_en: string | null;
   status: "draft" | "published";
   created_at: string | null;
   is_active: number;
@@ -52,13 +53,15 @@ interface Row {
 
 const selectBanknotes = (friendName: string) => `
   SELECT b.id, b.currency_code, b.country_code, b.denomination, b.year, b.serial_number, b.friend_id,
-         ${friendName} AS friend_name, b.front_photo_key, b.back_photo_key, bt.description,
+         ${friendName} AS friend_name, b.front_photo_key, b.back_photo_key,
+         des.description AS description_es, den.description AS description_en,
          b.status, b.created_at, c.is_active, ct.name, r.units_per_eur
   FROM banknotes b
   JOIN currencies c ON c.code = b.currency_code
   LEFT JOIN friends f ON f.id = b.friend_id
   LEFT JOIN currency_translations ct ON ct.currency_code = c.code AND ct.locale = ?1
-  LEFT JOIN banknote_translations bt ON bt.banknote_id = b.id AND bt.locale = ?1
+  LEFT JOIN banknote_translations des ON des.banknote_id = b.id AND des.locale = 'es'
+  LEFT JOIN banknote_translations den ON den.banknote_id = b.id AND den.locale = 'en'
   LEFT JOIN exchange_rates r ON r.currency_code = c.code`;
 // The full name of a friend is private: only the admin queries may read it
 const PUBLISHED_BANKNOTES = `${selectBanknotes("coalesce(f.display_name, f.name)")} WHERE b.status = 'published'`;
@@ -89,7 +92,7 @@ const toBanknote = (row: Row): Banknote => ({
       : null,
   frontPhotoKey: row.front_photo_key,
   backPhotoKey: row.back_photo_key,
-  description: row.description,
+  descriptions: { es: row.description_es, en: row.description_en },
   isDraft: row.status !== "published",
   createdAt: row.created_at,
   euros: row.units_per_eur ? roundCents(row.denomination / row.units_per_eur) : null,
@@ -242,6 +245,14 @@ export async function getFriends(locale: Locale) {
     ),
     rateDate,
   };
+}
+
+// The public photo of one friend
+export async function getFriendPhoto(id: number): Promise<{ url: string; isDrawing: boolean } | null> {
+  const row = await env.DB.prepare("SELECT photo_key, shows_original FROM friends WHERE id = ?")
+    .bind(id)
+    .first<{ photo_key: string | null; shows_original: number }>();
+  return row?.photo_key ? { url: `/photos/${row.photo_key}`, isDrawing: row.shows_original === 0 } : null;
 }
 
 // One banknote opens its own page, several open the page of the currency

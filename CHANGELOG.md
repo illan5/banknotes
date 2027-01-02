@@ -1,10 +1,33 @@
 # Changelog
 
-What changes in each version of [billetesdelola.com](https://billetesdelola.com).
+What changes in each version of [billetesdelola.com](https://billetesdelola.com) and, in English,
+[banknotesoftheworld.com](https://banknotesoftheworld.com).
 Versions follow [semantic versioning](https://semver.org): the second number goes up with new
-features, the third with fixes.
+features, the third with fixes. The first one is for changes to what the site is.
 
 ## Unreleased
+
+## 2.0.0 - 2027-01-02
+
+The collection now speaks two languages, each on its own domain: Spanish on billetesdelola.com and
+English on [banknotesoftheworld.com](https://banknotesoftheworld.com). Both show the same banknotes.
+
+### The collection
+
+- The whole site is in English on the new domain: pages, currencies, countries, dates and the
+  descriptions of the banknotes.
+- The English site is about the collection, not about one person. Its about page tells how a one
+  yuan note that Jose brought for Lola started it all, with the portraits of both.
+- Every page links to the same page in the other language. A small notice offers the language of
+  the browser, and it can be closed for good.
+- Shared links to the English site have a preview in English.
+
+### Admin panel
+
+- Each banknote has a description in Spanish and another one in English. The AI writes both, and
+  a hint asks to check the English one when only the Spanish changes.
+- The about page of each language has its own texts.
+- `/admin` on the English domain leads to the panel, which is still only on billetesdelola.com.
 
 ## 1.6.0 - 2027-01-01
 

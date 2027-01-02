@@ -50,8 +50,10 @@ const sql = tables.flatMap(({ columns, rows }, i) =>
 );
 
 // Proof that it can be restored: a new database gets the migrations and then the data
+// Only the migrations that production has: before a release there can be new ones.
+const applied = new Set((await query("SELECT name FROM d1_migrations")).rows.flat());
 const copy = new DatabaseSync(":memory:");
-for (const file of readdirSync("migrations").sort()) copy.exec(readFileSync(join("migrations", file), "utf8"));
+for (const file of readdirSync("migrations").sort().filter((name) => applied.has(name))) copy.exec(readFileSync(join("migrations", file), "utf8"));
 copy.exec(sql.join("\n"));
 TABLES.forEach((name, i) => {
   const { total } = copy.prepare(`SELECT count(*) AS total FROM ${name}`).get();

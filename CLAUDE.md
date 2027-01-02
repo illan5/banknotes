@@ -1,6 +1,6 @@
 # Banknotes
 
-Small personal website showing Jose's collection of world banknotes. Very few
+Small personal website showing a collection of world banknotes, in two languages. Very few
 visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 
 - Roadmap and current status: `docs/PLAN.md`. Read it first and tick items when done.
@@ -17,9 +17,11 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 # Conventions
 - All code, comments, file names, routes, DB tables/columns and commits in English.
 - UI text never hardcoded: `src/i18n/es.json` and `en.json`. A missing English text shows in Spanish.
+- Spanish: billetesdelola.com, "Lola's collection", in the first person. English: banknotesoftheworld.com,
+  "the collection", never Lola's: its texts are not translations of hers, and can differ.
 - Each language has its own domain with the same paths (`src/lib/sites.ts`), no URL prefix. Pages take
-  the language from `Astro.locals.i18n`. `/admin` is only in Spanish and on billetesdelola.com: the other
-  domains answer 404. English in development: http://en.localhost:4321
+  the language from `Astro.locals.i18n`. `/admin` is only in Spanish and on billetesdelola.com: the
+  English domain redirects there, and answers 404 to writes. English in development: http://en.localhost:4321
 - Names: Worker `banknotes`, D1 `banknotes-db`, R2 `banknotes-photos`.
   Bindings `DB`, `PHOTOS`, `AI`, `IMAGES`, `ANTHROPIC_API_KEY`.
 - Routes: `/`, `/banknotes/[id]`, `/banknotes/[id]/share.jpg`, `/currencies`, `/currencies/[code]`, `/friends`, `/about`, `/invite`, `/admin`,
@@ -36,6 +38,7 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
   public copy), original_key and drawing_key (private), shows_original, pending_photo_key and
   pending_drawing_key (private until an admin approves them), invite_hash, invite_expires_at.
   `is_owner` marks Lola, whose photo is always the portrait of the about page.
+  In English that page also shows the friend of the oldest banknote: Jose.
   Every uploaded portrait becomes an engraving (Workers AI, `src/lib/drawing.ts`). Only an admin
   can publish the original instead, and the upload page must keep saying so
 - `banknotes`: id, currency_code, country_code, denomination, year, serial_number, friend_id,
@@ -47,7 +50,7 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
   version. Saving one that already exists asks to keep both, replace it or discard it. This is
   checked in `/admin/api/banknotes`, never with a unique index: some are different banknotes, like
   the 5 pounds of England and of Scotland
-- `banknote_translations`: banknote_id, locale, description
+- `banknote_translations`: banknote_id, locale, description. Without an English one, the Spanish shows
 - `exchange_rates`: currency_code, units_per_eur, rate_date, is_fixed
 - Active currencies come from the official ISO 4217 list, without metals, funds or
   test codes. The list in `design/mock/app.js` was typed by hand: verify it.
