@@ -2,10 +2,11 @@
 import lola from "../../assets/lola.svg?url";
 import PassportPhoto from "../../components/PassportPhoto.astro";
 import PortraitEditor from "../../components/PortraitEditor.astro";
-import { t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { ABOUT_TEXTS, aboutFields, getAboutTexts, parseAboutTexts, saveAboutTexts, type AboutField } from "../../lib/about-texts";
 import { getPortrait, getPortraitChoices } from "../../lib/portrait";
+
+const { locale, t } = Astro.locals.i18n;
 
 // A plain form. The middleware has already checked the origin.
 let typed: Awaited<ReturnType<typeof getAboutTexts>> | undefined;
@@ -14,12 +15,12 @@ if (Astro.request.method === "POST") {
   const form = await Astro.request.formData().catch(() => new FormData());
   ({ texts: typed, invalid } = parseAboutTexts(form));
   if (invalid.length === 0) {
-    await saveAboutTexts(typed);
+    await saveAboutTexts(locale, typed);
     return Astro.redirect("/admin/about?saved=1", 303);
   }
   Astro.response.status = 422;
 }
-const texts = typed ?? (await getAboutTexts());
+const texts = typed ?? (await getAboutTexts(locale));
 const isSaved = Astro.url.searchParams.has("saved") && !typed;
 const labels = {
   title: t("adminAbout.titleField"),

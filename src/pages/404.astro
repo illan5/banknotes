@@ -1,6 +1,7 @@
 ---
-import { t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
+
+const { t } = Astro.locals.i18n;
 ---
 
 <Layout title={t("notFound.title")} section="collection" rateDate={null}>

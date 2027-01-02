@@ -1,7 +1,7 @@
 ---
-import { t } from "../i18n";
 import type { Banknote } from "../lib/collection";
-import { formatDenomination } from "../lib/format";
+
+const { t, formatDenomination } = Astro.locals.i18n;
 
 // Both sides of a banknote with a folded corner. The parent shows the back with the class
 // `turned`, turns it with `PaperSheet` and sets the size of the corner with `--fold`.

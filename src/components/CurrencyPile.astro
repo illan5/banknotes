@@ -1,9 +1,9 @@
 ---
-import { t } from "../i18n";
 import { groupUrl, type CurrencyGroup } from "../lib/collection";
-import { formatDenomination, formatEuros, formatList, formatNumber } from "../lib/format";
 import BanknoteFaces from "./BanknoteFaces.astro";
 import BanknotePhoto from "./BanknotePhoto.astro";
+
+const { t, formatDenomination, formatEuros, formatList, formatNumber } = Astro.locals.i18n;
 
 interface Props {
   group: CurrencyGroup;

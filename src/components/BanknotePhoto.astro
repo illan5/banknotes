@@ -1,7 +1,7 @@
 ---
-import { t } from "../i18n";
 import type { Banknote } from "../lib/collection";
-import { formatDenomination } from "../lib/format";
+
+const { t, formatDenomination } = Astro.locals.i18n;
 
 interface Props {
   note: Banknote;

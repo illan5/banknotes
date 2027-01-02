@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { getPortrait } from "./portrait";
-import { locale } from "../i18n";
+import { DEFAULT_LOCALE, type Locale } from "../i18n";
 
 export interface Friend {
   id: number;
@@ -123,7 +123,7 @@ function groupByCurrency(rows: Row[]): CurrencyGroup[] {
   return [...groups.values()];
 }
 
-export async function getCollection() {
+export async function getCollection(locale: Locale) {
   const [banknotes, rate, active] = await env.DB.batch([
     env.DB.prepare(`${PUBLISHED_BANKNOTES} ${NEWEST_FIRST}`).bind(locale),
     env.DB.prepare(RATE_DATE),
@@ -136,7 +136,7 @@ export async function getCollection() {
   };
 }
 
-async function findGroup(condition: string, value: string | number) {
+async function findGroup(locale: Locale, condition: string, value: string | number) {
   const [banknotes, rate] = await env.DB.batch([
     env.DB.prepare(`${PUBLISHED_BANKNOTES} AND ${condition} ${NEWEST_FIRST}`).bind(locale, value),
     env.DB.prepare(RATE_DATE),
@@ -145,15 +145,16 @@ async function findGroup(condition: string, value: string | number) {
   return group && { group, rateDate: (rate.results[0] as { date: string | null }).date };
 }
 
-export async function getCurrencyGroup(code: string) {
+export async function getCurrencyGroup(locale: Locale, code: string) {
   if (!/^[A-Z]{3}$/.test(code)) return undefined;
-  return findGroup("b.currency_code = ?2", code);
+  return findGroup(locale, "b.currency_code = ?2", code);
 }
 
 // The banknote together with the rest of its currency group
-export async function getBanknote(id: string) {
+export async function getBanknote(locale: Locale, id: string) {
   if (!/^\d{1,9}$/.test(id)) return undefined;
   const found = await findGroup(
+    locale,
     "b.currency_code = (SELECT currency_code FROM banknotes WHERE id = ?2)",
     Number(id),
   );
@@ -171,7 +172,7 @@ export interface Currency {
 }
 
 // Every active currency, plus the historical ones in the collection
-export async function getCurrencies() {
+export async function getCurrencies(locale: Locale) {
   const [currencies, collection] = await Promise.all([
     env.DB.prepare(
       `SELECT c.code, c.is_active, t.name, t.countries,
@@ -190,7 +191,7 @@ export async function getCurrencies() {
         countries: string | null;
         country_codes: string | null;
       }>(),
-    getCollection(),
+    getCollection(locale),
   ]);
   const groups = new Map(collection.groups.map((group) => [group.code, group]));
   return {
@@ -211,9 +212,9 @@ export async function getCurrencies() {
 }
 
 // Friends with at least one published banknote, the most generous first
-export async function getFriends() {
+export async function getFriends(locale: Locale) {
   const [{ groups, rateDate }, photos, portrait] = await Promise.all([
-    getCollection(),
+    getCollection(locale),
     env.DB.prepare(
       "SELECT id, photo_key, shows_original, is_owner FROM friends WHERE photo_key IS NOT NULL OR is_owner = 1",
     ).all<{ id: number; photo_key: string | null; shows_original: number; is_owner: number }>(),
@@ -251,7 +252,7 @@ export const groupUrl = ({ code, banknotes }: CurrencyGroup) =>
 export async function getAnyBanknote(id: string): Promise<Banknote | undefined> {
   if (!/^\d{1,9}$/.test(id)) return undefined;
   const row = await env.DB.prepare(`${ADMIN_BANKNOTES} WHERE b.id = ?2`)
-    .bind(locale, Number(id))
+    .bind(DEFAULT_LOCALE, Number(id))
     .first<Row>();
   return row ? toBanknote(row) : undefined;
 }
@@ -259,7 +260,7 @@ export async function getAnyBanknote(id: string): Promise<Banknote | undefined> 
 // Admin only: drafts included, the newest first
 export async function getAllBanknotes(): Promise<Banknote[]> {
   const { results } = await env.DB.prepare(`${ADMIN_BANKNOTES} ${NEWEST_FIRST}`)
-    .bind(locale)
+    .bind(DEFAULT_LOCALE)
     .all<Row>();
   return results.map(toBanknote);
 }

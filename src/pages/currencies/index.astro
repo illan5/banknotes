@@ -3,12 +3,11 @@ import BanknotePhoto from "../../components/BanknotePhoto.astro";
 import CollectionProgress from "../../components/CollectionProgress.astro";
 import Flag from "../../components/Flag.astro";
 import WorldMap from "../../components/WorldMap.astro";
-import { plural, t } from "../../i18n";
 import Layout from "../../layouts/Layout.astro";
 import { getCurrencies, groupUrl } from "../../lib/collection";
-import { formatEuros } from "../../lib/format";
 
-const { currencies, groups, activeCurrencies, rateDate } = await getCurrencies();
+const { locale, plural, t, formatEuros } = Astro.locals.i18n;
+const { currencies, groups, activeCurrencies, rateDate } = await getCurrencies(locale);
 const collected = groups.filter((group) => group.isActive).length;
 
 const MAX_FLAGS = 6;

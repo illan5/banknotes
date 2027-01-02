@@ -1,11 +1,11 @@
 ---
 import BanknotePhoto from "../../components/BanknotePhoto.astro";
-import { plural, t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { getAllBanknotes, sumEuros, type Banknote } from "../../lib/collection";
-import { formatCountry, formatDenomination, formatEuros, formatSerial } from "../../lib/format";
+import { formatSerial } from "../../lib/format";
 import { countPendingPhotos } from "../../lib/friends";
 
+const { plural, t, formatCountry, formatDenomination, formatEuros } = Astro.locals.i18n;
 const [banknotes, pending] = await Promise.all([getAllBanknotes(), countPendingPhotos()]);
 const drafts = banknotes.filter((note) => note.isDraft);
 const published = banknotes.filter((note) => !note.isDraft);

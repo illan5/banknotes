@@ -1,9 +1,7 @@
 ---
 import PassportPhoto from "../../components/PassportPhoto.astro";
-import { plural, t } from "../../i18n";
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import { MAX_FRIEND_NAME, parseFriendName } from "../../lib/banknote-input";
-import { formatDate } from "../../lib/format";
 import { isNameStyle, NAME_STYLES, type NameStyle } from "../../lib/friend-names";
 import { deleteFriend, getAllFriends, renameFriend } from "../../lib/friends";
 import {
@@ -16,6 +14,8 @@ import {
 } from "../../lib/friend-photos";
 import { getPortrait } from "../../lib/portrait";
 import { createInvite, revokeInvite } from "../../lib/invites";
+
+const { plural, t, formatDate } = Astro.locals.i18n;
 
 let error: string | undefined;
 let failedId: number | undefined;

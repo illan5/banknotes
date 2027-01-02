@@ -1,7 +1,7 @@
+import { DEFAULT_LOCALE, getI18n } from "../i18n";
 import { findUnknownCodes, type BanknoteChanges, type PhotoPair } from "./admin";
 import { parseBanknote } from "./banknote-input";
 import { getAnyBanknote } from "./collection";
-import { formatCountry, formatDenomination } from "./format";
 import { MAX_PHOTO_BYTES, readImage } from "./images";
 
 const MAX_BODY_BYTES = 4 * MAX_PHOTO_BYTES + 64 * 1024;
@@ -19,6 +19,7 @@ export const fail = (status: number, invalid: string[] = []) =>
 export async function askToReplace(id: number): Promise<Response> {
   const note = await getAnyBanknote(String(id));
   if (!note) return fail(409); // deleted a moment ago
+  const { formatCountry, formatDenomination } = getI18n(DEFAULT_LOCALE);
   const label = [formatDenomination(note.denomination, note.currencyCode), note.year, formatCountry(note.countryCode)];
   const duplicate = {
     id,

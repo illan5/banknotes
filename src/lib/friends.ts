@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { locale } from "../i18n";
+import { DEFAULT_LOCALE } from "../i18n";
 import type { Friend } from "./collection";
 import { findNameStyle, NAME_STYLES } from "./friend-names";
 import { deletePhotos } from "./photo-store";
@@ -27,7 +27,7 @@ export async function getAllFriends(): Promise<FriendSummary[]> {
   )
     .bind(new Date().toISOString())
     .all<FriendSummary>();
-  return results.sort((a, b) => a.name.localeCompare(b.name, locale));
+  return results.sort((a, b) => a.name.localeCompare(b.name, DEFAULT_LOCALE));
 }
 
 // A ready-made style follows the name when only the name changes: "J. Illán" becomes "J. García".

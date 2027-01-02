@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { locale } from "../i18n";
+import { DEFAULT_LOCALE } from "../i18n";
 import type { BanknoteInput } from "./banknote-input";
 import type { ValidImage } from "./images";
 
@@ -20,7 +20,7 @@ export async function getFormOptions(): Promise<FormOptions> {
     env.DB.prepare(
       `SELECT c.code, coalesce(t.name, c.code) AS name FROM currencies c
        LEFT JOIN currency_translations t ON t.currency_code = c.code AND t.locale = ?`,
-    ).bind(locale),
+    ).bind(DEFAULT_LOCALE),
     env.DB.prepare("SELECT name FROM friends"),
   ]);
   return {
@@ -28,7 +28,7 @@ export async function getFormOptions(): Promise<FormOptions> {
     currencies: currencies.results as FormOptions["currencies"],
     friends: (friends.results as { name: string }[])
       .map(({ name }) => name)
-      .sort((a, b) => a.localeCompare(b, locale)),
+      .sort((a, b) => a.localeCompare(b, DEFAULT_LOCALE)),
   };
 }
 
@@ -157,7 +157,7 @@ export function createBanknote(
         env.DB.prepare(
           `INSERT INTO banknote_translations (banknote_id, locale, description)
            VALUES (last_insert_rowid(), ?, ?)`,
-        ).bind(locale, input.description),
+        ).bind(DEFAULT_LOCALE, input.description),
       );
     }
     const results = await env.DB.batch(statements); // one transaction
@@ -208,14 +208,14 @@ export async function updateBanknote(
       ),
       env.DB.prepare("DELETE FROM banknote_translations WHERE banknote_id = ? AND locale = ?").bind(
         id,
-        locale,
+        DEFAULT_LOCALE,
       ),
     ];
     if (input.description) {
       statements.push(
         env.DB.prepare(
           "INSERT INTO banknote_translations (banknote_id, locale, description) VALUES (?, ?, ?)",
-        ).bind(id, locale, input.description),
+        ).bind(id, DEFAULT_LOCALE, input.description),
       );
     }
     statements.push(selectPhotos(id));

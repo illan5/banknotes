@@ -1,11 +1,10 @@
 ---
 import BanknotePhoto from "../../components/BanknotePhoto.astro";
-import { t } from "../../i18n";
 import Layout from "../../layouts/Layout.astro";
 import { getCurrencyGroup } from "../../lib/collection";
-import { formatCountry, formatDenomination, formatEuros, formatList } from "../../lib/format";
 
-const found = await getCurrencyGroup(Astro.params.code!);
+const { locale, t, formatCountry, formatDenomination, formatEuros, formatList } = Astro.locals.i18n;
+const found = await getCurrencyGroup(locale, Astro.params.code!);
 if (!found) return Astro.rewrite("/404");
 
 const { group, rateDate } = found;

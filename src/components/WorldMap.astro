@@ -1,8 +1,8 @@
 ---
 import map from "../assets/world-map.json";
-import { t } from "../i18n";
 import type { Currency } from "../lib/collection";
-import { formatCountry } from "../lib/format";
+
+const { t, formatCountry } = Astro.locals.i18n;
 
 interface Props {
   currencies: Currency[];

@@ -1,9 +1,9 @@
 ---
-import { t } from "../i18n";
 import { getFormOptions } from "../lib/admin";
 import { MAX_DESCRIPTION, MAX_FRIEND_NAME, MAX_SERIAL, MIN_YEAR } from "../lib/banknote-input";
 import type { Banknote } from "../lib/collection";
-import { formatCountry, formatDateTime, formatDenomination } from "../lib/format";
+
+const { locale, t, formatCountry, formatDateTime, formatDenomination } = Astro.locals.i18n;
 
 // Without a banknote, the editor adds a new one
 interface Props {
@@ -16,7 +16,7 @@ const frontUrl = photoUrl(note?.frontPhotoKey);
 const backUrl = photoUrl(note?.backPhotoKey);
 
 const options = await getFormOptions();
-const byLabel = <T extends { label: string }>(a: T, b: T) => a.label.localeCompare(b.label, "es");
+const byLabel = <T extends { label: string }>(a: T, b: T) => a.label.localeCompare(b.label, locale);
 const countries = options.countries
   .map((country) => ({ ...country, label: formatCountry(country.code) }))
   .sort(byLabel);

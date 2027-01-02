@@ -1,12 +1,11 @@
 ---
 import CollectionProgress from "../components/CollectionProgress.astro";
 import CurrencyPile from "../components/CurrencyPile.astro";
-import { t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
 import { findFirstBanknote, getCollection } from "../lib/collection";
-import { formatDenomination } from "../lib/format";
 
-const { groups, activeCurrencies, rateDate } = await getCollection();
+const { locale, t, formatDenomination } = Astro.locals.i18n;
+const { groups, activeCurrencies, rateDate } = await getCollection(locale);
 const banknotes = groups.flatMap((group) => group.banknotes);
 const collected = groups.filter((group) => group.isActive).length;
 // Banknotes from before the date was recorded do not count

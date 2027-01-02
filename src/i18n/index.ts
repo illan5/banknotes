@@ -1,19 +1,35 @@
+import { createFormatters } from "../lib/format";
+import en from "./en.json";
 import es from "./es.json";
 
-export const locale = "es";
+export const LOCALES = ["es", "en"] as const;
+export type Locale = (typeof LOCALES)[number];
+export const DEFAULT_LOCALE: Locale = "es"; // also the language of the admin panel
 
 type Key = keyof typeof es;
 type PluralBase<K> = K extends `${infer Base}.other` ? Base : never;
 type Params = Record<string, string | number>;
 
-const plurals = new Intl.PluralRules(locale);
+// A text without a translation shows in the default language
+const TEXTS: Record<Locale, Partial<Record<Key, string>>> = { es, en };
 
-export function t(key: Key, params: Params = {}): string {
-  return es[key].replace(/\{(\w+)\}/g, (match, name: string) =>
-    name in params ? String(params[name]) : match,
-  );
+function createI18n(locale: Locale) {
+  const plurals = new Intl.PluralRules(locale);
+  const t = (key: Key, params: Params = {}): string =>
+    (TEXTS[locale][key] ?? es[key]).replace(/\{(\w+)\}/g, (match, name: string) =>
+      name in params ? String(params[name]) : match,
+    );
+  const plural = (base: PluralBase<Key>, count: number): string =>
+    t(`${base}.${plurals.select(count) === "one" ? "one" : "other"}`, { count });
+  return { locale, t, plural, ...createFormatters(locale) };
 }
+export type I18n = ReturnType<typeof createI18n>;
 
-export function plural(base: PluralBase<Key>, count: number): string {
-  return t(`${base}.${plurals.select(count) === "one" ? "one" : "other"}`, { count });
+const created = new Map<Locale, I18n>();
+
+// Pages and components use `Astro.locals.i18n`, in the language of the visit
+export function getI18n(locale: Locale): I18n {
+  let i18n = created.get(locale);
+  if (!i18n) created.set(locale, (i18n = createI18n(locale)));
+  return i18n;
 }

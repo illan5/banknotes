@@ -1,12 +1,11 @@
 import type { APIRoute } from "astro";
-import { locale, t } from "../i18n";
 
 // Name and icons for the home screen of Android phones
-export const GET: APIRoute = () =>
+export const GET: APIRoute = ({ locals: { i18n } }) =>
   Response.json(
     {
-      name: t("site.title"),
-      lang: locale,
+      name: i18n.t("site.title"),
+      lang: i18n.locale,
       start_url: "/",
       display: "browser",
       icons: [192, 512].map((size) => ({

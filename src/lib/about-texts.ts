@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import { locale, t } from "../i18n";
+import { getI18n, type Locale } from "../i18n";
 
 // The texts of the about page that an admin can write. The title is the only one required.
 export const ABOUT_TEXTS = {
@@ -17,11 +17,12 @@ export const aboutFields = Object.keys(ABOUT_TEXTS) as AboutField[];
 const mapFields = (value: (field: AboutField) => string) =>
   Object.fromEntries(aboutFields.map((field) => [field, value(field)])) as AboutTexts;
 
-export async function getAboutTexts(): Promise<AboutTexts> {
+export async function getAboutTexts(locale: Locale): Promise<AboutTexts> {
   const { results } = await env.DB.prepare("SELECT key, text FROM site_texts WHERE locale = ?")
     .bind(locale)
     .all<{ key: string; text: string }>();
   const saved = new Map(results.map(({ key, text }) => [key, text]));
+  const { t } = getI18n(locale);
   return mapFields((field) => saved.get(ABOUT_TEXTS[field].key) ?? t(ABOUT_TEXTS[field].key));
 }
 
@@ -45,7 +46,7 @@ export function parseAboutTexts(form: FormData): { texts: AboutTexts; invalid: A
   return { texts, invalid };
 }
 
-export async function saveAboutTexts(texts: AboutTexts): Promise<void> {
+export async function saveAboutTexts(locale: Locale, texts: AboutTexts): Promise<void> {
   await env.DB.batch(
     aboutFields.map((field) =>
       env.DB.prepare(

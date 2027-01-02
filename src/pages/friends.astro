@@ -1,12 +1,11 @@
 ---
 import BanknotePhoto from "../components/BanknotePhoto.astro";
 import PassportPhoto from "../components/PassportPhoto.astro";
-import { plural, t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
 import { getFriends } from "../lib/collection";
-import { formatCountry, formatDenomination } from "../lib/format";
 
-const { friends, rateDate } = await getFriends();
+const { locale, plural, t, formatCountry, formatDenomination } = Astro.locals.i18n;
+const { friends, rateDate } = await getFriends(locale);
 const TILTS = [-4, 3, -2, 4, -3];
 ---
 

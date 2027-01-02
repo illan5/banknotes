@@ -1,8 +1,9 @@
 ---
 import glue from "../assets/glue.webp?url";
 import scissors from "../assets/scissors.webp?url";
-import { t } from "../i18n";
 import Base from "./Base.astro";
+
+const { t } = Astro.locals.i18n;
 
 interface Props {
   title?: string;

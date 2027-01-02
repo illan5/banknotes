@@ -1,5 +1,5 @@
 ---
-import { plural, t } from "../i18n";
+const { plural, t } = Astro.locals.i18n;
 
 interface Props {
   collected: number;

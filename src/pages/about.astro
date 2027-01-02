@@ -3,17 +3,16 @@ import lola from "../assets/lola.svg?url";
 import CollectionProgress from "../components/CollectionProgress.astro";
 import FlipBanknote from "../components/FlipBanknote.astro";
 import PassportPhoto from "../components/PassportPhoto.astro";
-import { t } from "../i18n";
 import Layout from "../layouts/Layout.astro";
 import { getAboutTexts, splitParagraphs } from "../lib/about-texts";
 import { findFirstBanknote, getCollection } from "../lib/collection";
-import { formatDenomination } from "../lib/format";
 import { getPortrait } from "../lib/portrait";
 
+const { locale, t, formatDenomination } = Astro.locals.i18n;
 const [{ groups, activeCurrencies }, photo, texts] = await Promise.all([
-  getCollection(),
+  getCollection(locale),
   getPortrait(),
-  getAboutTexts(),
+  getAboutTexts(locale),
 ]);
 const first = findFirstBanknote(groups);
 const collected = groups.filter((group) => group.isActive).length;

@@ -4,8 +4,8 @@ import { getBanknote } from "../../../lib/collection";
 import { drawShareImage } from "../../../lib/share-image";
 
 // Only published banknotes. Each photo is drawn once and then comes from the cache.
-export const GET: APIRoute = async ({ params, url }) => {
-  const photoKey = (await getBanknote(params.id!))?.note.frontPhotoKey;
+export const GET: APIRoute = async ({ params, url, locals }) => {
+  const photoKey = (await getBanknote(locals.i18n.locale, params.id!))?.note.frontPhotoKey;
   if (!photoKey) return new Response(null, { status: 404 });
 
   const cache = await caches.open("share-images");

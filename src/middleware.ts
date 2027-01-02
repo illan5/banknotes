@@ -1,7 +1,8 @@
 import { env } from "cloudflare:workers";
 import { defineMiddleware } from "astro:middleware";
-import { t } from "./i18n";
+import { DEFAULT_LOCALE, getI18n } from "./i18n";
 import { isAdminPath, isTrustedOrigin, verifyAccessToken } from "./lib/access";
+import { findLocale } from "./lib/sites";
 
 // For every page. A page that sets one of them itself keeps its own value.
 const SITE_HEADERS = {
@@ -19,13 +20,15 @@ const ADMIN_HEADERS = {
 };
 
 const forbidden = () =>
-  new Response(t("admin.forbidden"), {
+  new Response(getI18n(DEFAULT_LOCALE).t("admin.forbidden"), {
     status: 403,
     headers: { ...ADMIN_HEADERS, "Content-Type": "text/plain; charset=utf-8" },
   });
 
 // Second lock behind Cloudflare Access: every /admin request is checked here too
 export const onRequest = defineMiddleware(async (context, next) => {
+  const locale = findLocale(context.url.hostname);
+  context.locals.i18n = getI18n(locale);
   const isAdmin = isAdminPath(context.url.pathname) || isAdminPath(context.routePattern);
   if (!isAdmin) {
     const response = await next();
@@ -34,6 +37,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     return response;
   }
+
+  // The panel is only on the main domain, the one that Access protects
+  if (locale !== DEFAULT_LOCALE) return new Response(null, { status: 404, headers: ADMIN_HEADERS });
 
   // There is no Access in front of the dev server; builds never include this branch
   const email = import.meta.env.DEV

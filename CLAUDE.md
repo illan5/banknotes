@@ -16,8 +16,10 @@ visitors: keep it simple, no scaling work. Answer Jose in Spanish.
 
 # Conventions
 - All code, comments, file names, routes, DB tables/columns and commits in English.
-- UI text in Spanish for now, never hardcoded: `src/i18n/es.json`.
-- Spanish has no URL prefix; future languages use one (`/en/...`).
+- UI text never hardcoded: `src/i18n/es.json` and `en.json`. A missing English text shows in Spanish.
+- Each language has its own domain with the same paths (`src/lib/sites.ts`), no URL prefix. Pages take
+  the language from `Astro.locals.i18n`. `/admin` is only in Spanish and on billetesdelola.com: the other
+  domains answer 404. English in development: http://en.localhost:4321
 - Names: Worker `banknotes`, D1 `banknotes-db`, R2 `banknotes-photos`.
   Bindings `DB`, `PHOTOS`, `AI`, `IMAGES`, `ANTHROPIC_API_KEY`.
 - Routes: `/`, `/banknotes/[id]`, `/banknotes/[id]/share.jpg`, `/currencies`, `/currencies/[code]`, `/friends`, `/about`, `/invite`, `/admin`,

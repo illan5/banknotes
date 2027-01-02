@@ -127,3 +127,15 @@ Con una migración (`0010_about_page.sql`): se aplica antes de desplegar.
 - [x] (Claude) Montones: anverso, reverso y siguiente billete
 - [x] (Claude) Los billetes giran como papel
 - [x] Desplegar y comprobar
+
+## Versión 1.7.0
+La web en dos dominios: billetesdelola.com en español y otro, por comprar, en inglés («Banknotes of the World»).
+Mismas rutas, billetes y fotos. El panel, solo en español y en billetesdelola.com.
+- [x] (Claude) Paso 1: el idioma se elige en cada visita según el dominio; `/admin` no existe en el inglés
+- [ ] (Claude) Paso 2: textos, divisas, descripciones e imagen para compartir en inglés
+- [ ] (Tú) Decidir cómo es la página «About» en inglés, que será distinta de «Sobre Lola»
+- [ ] (Tú) Revisar las traducciones
+- [ ] (Claude) Paso 3: enlace «English / Español» en la misma página, aviso según el idioma del navegador y `hreflang`
+- [ ] (Claude) Paso 4: descripción y «Sobre Lola» en los dos idiomas en el panel, y la IA escribe las dos
+- [ ] (Tú) Comprar el dominio en Cloudflare
+- [ ] Paso 5: copia de seguridad, migración, traducciones, desplegar y comprobar los dos dominios
