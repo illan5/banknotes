@@ -7,6 +7,10 @@ features, the third with fixes. The first one is for changes to what the site is
 
 ## Unreleased
 
+## 2.0.2 - 2027-01-02
+
+- www.billetesdelola.com leads to billetesdelola.com.
+
 ## 2.0.1 - 2027-01-02
 
 - www.banknotesoftheworld.com leads to banknotesoftheworld.com.

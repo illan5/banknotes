@@ -140,4 +140,4 @@ Mismas rutas, billetes y fotos. El panel, solo en español y en billetesdelola.c
 - [x] (Claude) Paso 4: descripción y «Sobre Lola» en los dos idiomas en el panel, y la IA escribe las dos
 - [x] (Tú) Comprar el dominio en Cloudflare
 - [x] Paso 5: copia de seguridad, migración, traducciones, desplegar y comprobar los dos dominios
-- [x] (Claude) www.banknotesoftheworld.com redirige a la dirección sin www (2.0.1)
+- [x] (Claude) www.banknotesoftheworld.com redirige a la dirección sin www (2.0.1), y www.billetesdelola.com también (2.0.2)
