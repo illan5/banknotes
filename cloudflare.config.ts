@@ -7,8 +7,8 @@ export default defineConfig({
     compatibilityDate: "2026-12-17",
     compatibilityFlags: ["global_fetch_strictly_public"],
     entrypoint,
-    // One per language: see src/lib/sites.ts
-    domains: ["billetesdelola.com", "banknotesoftheworld.com"],
+    // One per language, and a www that only redirects: see src/lib/sites.ts
+    domains: ["billetesdelola.com", "banknotesoftheworld.com", "www.banknotesoftheworld.com"],
     // Keep both off: these URLs would bypass Cloudflare Access.
     workersDev: false,
     previewUrls: false,

@@ -26,8 +26,16 @@ export const SITES: Record<Locale, Site> = {
   },
 };
 
-export const findLocale = (hostname: string): Locale =>
-  LOCALES.find((locale) => new URL(SITES[locale].origin).hostname === hostname) ?? DEFAULT_LOCALE;
+const findSite = (hostname: string) =>
+  LOCALES.find((locale) => new URL(SITES[locale].origin).hostname === hostname);
+
+export const findLocale = (hostname: string): Locale => findSite(hostname) ?? DEFAULT_LOCALE;
+
+// The same address without www, or undefined when it has none
+export function withoutWww({ hostname, pathname, search }: URL): string | undefined {
+  const locale = hostname.startsWith("www.") ? findSite(hostname.slice(4)) : undefined;
+  return locale && siteUrl(locale, `${pathname}${search}`);
+}
 
 // The same page in another language. The path always stays a path, even one like //example.com.
 export const siteUrl = (locale: Locale, path: string): string => `${SITES[locale].origin}${path}`;

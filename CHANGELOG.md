@@ -7,6 +7,11 @@ features, the third with fixes. The first one is for changes to what the site is
 
 ## Unreleased
 
+## 2.0.1 - 2027-01-02
+
+- www.banknotesoftheworld.com leads to banknotesoftheworld.com.
+- The backup works also when there are migrations that production does not have yet.
+
 ## 2.0.0 - 2027-01-02
 
 The collection now speaks two languages, each on its own domain: Spanish on billetesdelola.com and

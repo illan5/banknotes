@@ -135,8 +135,9 @@ Mismas rutas, billetes y fotos. El panel, solo en español y en billetesdelola.c
 - [x] (Claude) Paso 1: el idioma se elige en cada visita según el dominio; el `/admin` del inglés lleva al español
 - [x] (Claude) Paso 2: textos, divisas, descripciones e imagen para compartir en inglés
 - [x] (Tú) La página «About» en inglés habla de la colección, con los retratos de Jose y Lola
-- [ ] (Tú) Revisar las traducciones
+- [x] (Tú) Revisar las traducciones
 - [x] (Claude) Paso 3: enlace «English / Español» en la misma página, aviso según el idioma del navegador y `hreflang`
 - [x] (Claude) Paso 4: descripción y «Sobre Lola» en los dos idiomas en el panel, y la IA escribe las dos
 - [x] (Tú) Comprar el dominio en Cloudflare
-- [ ] Paso 5: copia de seguridad, migración, traducciones, desplegar y comprobar los dos dominios
+- [x] Paso 5: copia de seguridad, migración, traducciones, desplegar y comprobar los dos dominios
+- [x] (Claude) www.banknotesoftheworld.com redirige a la dirección sin www (2.0.1)
